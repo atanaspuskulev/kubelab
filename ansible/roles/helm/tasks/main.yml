@@ -1,6 +1,0 @@
----
-- name: Configure Helm APT repository
-  ansible.builtin.import_tasks: repository.yml
-
-- name: Install Helm
-  ansible.builtin.import_tasks: install.yml

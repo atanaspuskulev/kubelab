@@ -1,9 +1,0 @@
----
-- name: Discover storage
-  ansible.builtin.import_tasks: discovery.yml
-
-- name: Validate current discovery
-  ansible.builtin.import_tasks: validate.yml
-
-- name: Cleanup storage
-  ansible.builtin.import_tasks: cleanup.yml
