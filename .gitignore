@@ -1,7 +1,61 @@
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
 
+# Local configuration and credentials
 /.aws/
 /.codex/
+/kubelab.toml
+/kubelab.local.toml
 .env
 .env.*
+!.env.example
+
+# SSH private keys
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+*.pem
+*.key
+
+# Virtual machine images and disks
+*.img
+*.iso
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow2
+
+# Generated infrastructure
+/vms/
+/images/
+
+# VirtualBox runtime files
+*.vbox
+*.vbox-prev
+*.vbox-tmp
+*.sav
+*.nvram
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
