@@ -33,7 +33,7 @@ Sharing a package manager does not imply shared package names, repositories or i
 Windows and macOS retain separate native bootstrap entry points and platform-specific detection/install mechanics. They must eventually feed the common Python provisioning implementation without being forced into Linux-specific abstractions.
 
 ## Environments
-Development and initial testing: current main laptop, actual OS/architecture/resources to discover. Begin with one disposable VM; optional two-node networking profile (2 vCPU, 2 GiB RAM, 20 GiB disk each). Full infrastructure acceptance: dedicated Ubuntu AMD64 Ryzen 5 laptop, reported 32 GB RAM/1 TB SSD; verify current state later. Default three nodes, 2 vCPU/4 GiB/35 GiB dynamic disk each. These resource defaults are proposals, configurable and subject to capacity checks. No reinstall required for initial acceptance.
+Use the development host for the initial disposable single-VM test and a dedicated Ubuntu AMD64 host for full infrastructure acceptance. Verify the host OS, architecture, resources and available storage before provisioning. Candidate profiles are two nodes for networking validation (2 vCPU, 2 GiB RAM, 20 GiB disk each) and three nodes for full acceptance (2 vCPU, 4 GiB RAM, 35 GiB dynamic disk each). These are configurable proposals subject to capacity checks. Initial acceptance does not require reinstalling the host.
 
 ## Networking candidate
 Per-VM NAT for outbound access plus host-only private network for node communication and host SSH. Candidate subnet 10.20.0.0/24, host .1, nodes .10/.11/.12. Validate VirtualBox host-only restrictions, conflicts with LAN/VPN/legacy networks, routing, DHCP/static addressing and architecture differences before adopting. No broad host firewall changes. Remote workstation access via SSH ProxyJump through dedicated host is a candidate; validate actual reachability. Later Kubernetes explicitly selects private node IPs.
@@ -42,7 +42,13 @@ Per-VM NAT for outbound access plus host-only private network for node communica
 Native host startup/shutdown integration, account ownership consistent with VBoxManage registration, no interactive login dependency. Verify startup ordering, graceful guest shutdown with bounded wait, persistent disks and safe retries. Linux systemd, Windows service and macOS launchd are candidates requiring platform-specific validation. Do not claim support from documentation alone.
 
 ## Portability
-Ubuntu AMD64 first. Debian, RHEL, Rocky, AlmaLinux, Fedora, openSUSE, Arch, Windows and macOS are intended evaluation targets, not supported claims. AMD64/ARM64 guest compatibility and host-specific virtualization restrictions must be checked. Nested tests are useful but not physical acceptance. Extended platform testing must not block Kubernetes learning after Ubuntu acceptance.
+Ubuntu AMD64 is the initial target. Debian, RHEL, Rocky, AlmaLinux, Fedora, openSUSE, Arch, Windows and macOS remain evaluation targets. AMD64/ARM64 guest compatibility and host-specific virtualization restrictions require separate checks. Record nested and physical tests separately. Extended platform testing can proceed separately after Ubuntu acceptance.
 
 ## Later Kubernetes (out of scope now)
 Manual kubeadm/containerd, official bridge + host-local + portmap CNI, per-node PodCIDRs/static routes, forwarding/NAT, kube-proxy/CoreDNS. Fixed-size educational network, not scalable production CNI. Then Ansible automation, Helm, applications, GitHub Actions, Argo CD, observability and recovery. No Cilium or FluxCD in active design.
+
+## Future delivery and cloud boundaries
+
+GitHub Actions is the planned primary CI system for testing, scanning, building and publishing immutable artifacts. Helm packages workloads and Argo CD handles deployment reconciliation after the infrastructure foundation and manual Kubernetes acceptance.
+
+Terraform is reserved for AWS and emulated AWS APIs. If AWS work is approved later, start with local emulation where appropriate, verify its API coverage and licensing at that time, and isolate credentials, endpoints and state between environments. Budget, access and cleanup for any real AWS deployment require separate approval.

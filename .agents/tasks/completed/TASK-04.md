@@ -2,7 +2,7 @@
 
 ## Objective
 
-Define and validate the TOML input needed for reproducible Ubuntu VM provisioning with VirtualBox. Address the configuration portion of R03 in [the infrastructure requirements](../../../docs/REQUIREMENTS.md) and follow [the active architecture](../../../docs/ARCHITECTURE.md).
+Define and validate the TOML input needed for reproducible Ubuntu VM provisioning with VirtualBox. Address the configuration portion of R03 in [the infrastructure requirements](../../planning/REQUIREMENTS.md) and follow [the active architecture](../../planning/ARCHITECTURE.md).
 
 ## Scope
 

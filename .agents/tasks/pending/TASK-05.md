@@ -2,7 +2,7 @@
 
 ## Objective
 
-Demonstrate that one disposable Ubuntu Server 24.04 LTS AMD64 guest can boot headless in VirtualBox, complete cloud-init, and accept SSH on its configured private address. Follow the [architecture](../../../docs/ARCHITECTURE.md) and gather evidence for R04 and the single-guest portions of R03 and R05 in the [requirements](../../../docs/REQUIREMENTS.md).
+Demonstrate that one disposable Ubuntu Server 24.04 LTS AMD64 guest can boot headless in VirtualBox, complete cloud-init, and accept SSH on its configured private address. Follow the [architecture](../../planning/ARCHITECTURE.md) and gather evidence for R04 and the single-guest portions of R03 and R05 in the [requirements](../../planning/REQUIREMENTS.md).
 
 ## Scope
 

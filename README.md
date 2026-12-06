@@ -8,7 +8,7 @@ Preview dependencies with `--dry-run`. Review the plan before using `--install` 
 
 ### Ubuntu AMD64 (x86-64)
 
-Ubuntu AMD64 is the current bootstrap target. The roadmap includes selected Linux distributions, Windows, and macOS. See the [bootstrap guide](docs/bootstrap.md) for the platform list, prerequisites, and troubleshooting.
+Ubuntu AMD64 is the current bootstrap target. See the [bootstrap guide](docs/bootstrap.md) for current and planned platform support, prerequisites, and troubleshooting.
 
 From the root of your Kubelab checkout, preview the dependency plan:
 

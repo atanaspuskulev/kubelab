@@ -20,6 +20,7 @@ All gates below are pending. Record commands, versions, environment, actual resu
 ## Safety gates
 No changes to dedicated host until explicit approval. Legacy resources retired separately after backup and replacement validation; no automatic removal of existing hypervisor or storage. Never assume a resource is owned based solely on name. No destructive tests on personal data or management access. No host reboot without approval.
 The bootstrap must not automatically disable Secure Boot, unload KVM modules, weaken firewalls or otherwise reduce host security to enable VirtualBox.
+Keep backups outside disposable VM storage. Use isolated resources for approved failure and recovery tests. Protect personal data, host OS storage and management access.
 
 ## Handover
 All Ubuntu foundation requirements must pass before manual Kubernetes installation. Extended OS/architecture compatibility can continue later. Kubernetes readiness and workload recovery after reboot are separate future acceptance tests.

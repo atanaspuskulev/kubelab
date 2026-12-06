@@ -1,6 +1,6 @@
 # Kubelab agent instructions
 
-Read README.md, docs/ARCHITECTURE.md, docs/REQUIREMENTS.md, ROADMAP.md and PROGRESS.md before working. Current architecture and requirements govern implementation; historical roadmap entries are not active instructions. Ask about conflicts. Work on one approved task only; stop for review. Do not silently change architecture or scope.
+Read `README.md`, `.agents/planning/ARCHITECTURE.md`, `.agents/planning/REQUIREMENTS.md` and `.agents/planning/PROGRESS.md` before working. The current architecture, requirements and approved assignment govern implementation. Ask about conflicts. Work on one approved task only and stop for review. Do not silently change architecture or scope.
 
 ## Engineering
 
@@ -28,6 +28,7 @@ Read README.md, docs/ARCHITECTURE.md, docs/REQUIREMENTS.md, ROADMAP.md and PROGR
 
 - Lead user-facing documentation with the public interface and shared behavior. Put platform-specific prerequisites, commands, package management and troubleshooting in clearly labeled platform sections.
 - Distinguish currently implemented and verified support from planned and unsupported platforms. Describe what each check establishes and identify anything that still requires verification.
+- Reserve `docs/` for end-user documentation. Keep project architecture, requirements and progress in `.agents/planning/`. Keep personal learning plans, career notes and practice records outside the project repository.
 
 ## Task management
 
@@ -48,7 +49,7 @@ All project assignments are stored in `.agents/tasks/`.
 5. Wait for review and acceptance.
 6. If changes are requested, address them and repeat the applicable validation.
 7. Once the project owner approves the task, move it to `completed/`.
-8. Update PROGRESS.md with verified implementation and acceptance results.
+8. Update `.agents/planning/PROGRESS.md` with verified implementation and acceptance results.
 9. Stop and wait for the next assignment.
 
 ### Rules

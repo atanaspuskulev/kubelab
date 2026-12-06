@@ -1,6 +1,6 @@
 # Task 01 — Read-only feasibility and implementation plan
 
-Read all root project documents and docs/ARCHITECTURE.md and docs/REQUIREMENTS.md. This is a new repository, not a legacy audit.
+Read all root project documents and the [architecture](../../planning/ARCHITECTURE.md) and [requirements](../../planning/REQUIREMENTS.md). This is a new repository, not a legacy audit.
 
 Inspect the current development environment using non-mutating commands only. Identify actual host OS/version, architecture, CPU virtualization visibility, available RAM/disk, Python, VBoxManage and relevant virtualization conflicts. If running inside WSL, a container or a sandbox, distinguish that environment from the physical host; do not infer unavailable host facts. Do not elevate privileges.
 
