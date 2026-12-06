@@ -24,6 +24,11 @@ Read README.md, docs/ARCHITECTURE.md, docs/REQUIREMENTS.md, ROADMAP.md and PROGR
 - Document rationale, alternatives, commands, limitations, recovery and evidence. Never claim unexecuted tests passed. Preserve unrelated changes; no commits, tags, pushes or history rewrites without authorization.
 - Report changed files, decisions, tests and actual results, unexecuted tests, risks, blockers and manual validation steps. Stop after the assignment; wait for approval.
 
+## Documentation
+
+- Lead user-facing documentation with the public interface and shared behavior. Put platform-specific prerequisites, commands, package management and troubleshooting in clearly labeled platform sections.
+- Distinguish currently implemented and verified support from planned and unsupported platforms. Describe what each check establishes and identify anything that still requires verification.
+
 ## Task management
 
 All project assignments are stored in `.agents/tasks/`.
