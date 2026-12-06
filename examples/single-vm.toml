@@ -1,0 +1,26 @@
+[image]
+path = "noble-server-cloudimg-amd64.img"
+architecture = "amd64"
+# Illustration only. Replace with the expected digest for your verified image.
+sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+[storage]
+directory = "vms"
+
+[network]
+subnet = "192.168.56.0/24"
+host_ip = "192.168.56.1"
+
+[ssh]
+public_key = "lab.pub"
+
+[lifecycle]
+autostart = false
+shutdown_timeout_seconds = 60
+
+[[nodes]]
+name = "lab-1"
+cpus = 2
+memory_mib = 2048
+disk_gib = 20
+ip = "192.168.56.10"

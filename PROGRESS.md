@@ -9,7 +9,10 @@ Status vocabulary: Not started / Guided practice / In progress / Independently v
 - TASK-01 — Read-only feasibility and implementation plan: completed and approved; assessment evidence is recorded in the task review.
 - TASK-02 — Host Discovery and Compatibility Checks: implementation complete; moved to review pending acceptance.
 - TASK-03 — Native Host Bootstrap: accepted by the project owner and moved to completed on 2026-12-06. On the Ubuntu development laptop, the owner verified the complete regression suite, human-readable bootstrap output, JSON output integrity, an idempotent run without unnecessary installation, and rejection of conflicting `--install` and `--dry-run` flags. Actual VM execution compatibility remains unverified. Physical validation of corrected live package-installation streaming is deferred to dedicated-host acceptance.
-- TASK-04 — Configuration Schema and Validation: proposed and pending approval.
+- TASK-04 — Configuration Schema and Validation: accepted by the project owner and moved to completed on 2026-12-06. Physical acceptance passed all 61 regression tests, accepted the valid single-VM file, and rejected the invalid CPU value with the expected field diagnostic and exit status 1. The owner approved the TOML structure. Execution on Python 3.11 remains unverified. Host capacity, network overlap, image authenticity, resource ownership, VirtualBox compatibility and actual VM operation require separate verification.
+- TASK-05 — Single VM Proof of Concept: proposed and pending approval.
+
+Before public release, include `LICENSE.md` with the owner-approved license text. MIT is proposed and awaits final approval.
 
 For the TASK-03 documentation update, `bash -n bootstrap/linux.sh` passed and `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q` passed 39 tests in the workspace. The physical dry run was not repeated for this update. The owner reported the result without supplying raw command output.
 
