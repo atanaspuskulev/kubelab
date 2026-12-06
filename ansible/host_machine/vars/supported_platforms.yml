@@ -1,0 +1,7 @@
+---
+supported_platforms:
+  Linux:
+    Ubuntu:
+      architectures:
+        - x86_64
+      min_version: "26.04"

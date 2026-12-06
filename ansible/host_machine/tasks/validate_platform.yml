@@ -1,0 +1,51 @@
+---
+- name: Validate host OS
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['system'] is defined
+      - ansible_facts['system'] in supported_platforms
+    fail_msg: >-
+      Unsupported OS detected - {{ ansible_facts['system'] | default('Unknown') }}
+    success_msg: >-
+      Found OS: {{ ansible_facts['system'] }}
+
+- name: Validate host distribution
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] is defined
+      - ansible_facts['distribution'] in supported_platforms[ansible_facts['system']]
+    fail_msg: >-
+      Unsupported distribution: {{ ansible_facts['distribution'] | default('Unknown') }}.
+      Supported distributions: {{ supported_platforms[ansible_facts['system']].keys() | list }}
+    success_msg: >- 
+      Found suitable distribution {{ ansible_facts['distribution'] }}
+
+- name: Validate distribution requirements
+  vars:
+    platform: >-
+      {{ supported_platforms[ansible_facts['system']][ansible_facts['distribution']] }}
+  
+  block:
+    - name: Validate host distribution version
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution_version'] is defined 
+          - ansible_facts['distribution_version'] is ansible.builtin.version(
+              platform['min_version'], '>=')
+        fail_msg: >-
+          Unsupported distribution version: {{ ansible_facts['distribution_version'] | default('Unknown') }}.
+          Minimum required version {{ platform['min_version'] }}.
+        success_msg: >-
+          Found version: {{ ansible_facts['distribution_version'] }}
+      when: platform['min_version'] is defined
+
+    - name: Validate distribution architecture
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] is defined
+          - ansible_facts['architecture'] in platform['architectures']
+        fail_msg: >-
+          Unsupported distribution architecture: {{ ansible_facts['architecture'] | default('Unknown') }}
+          Supported architectures - {{ platform['architectures'] }}
+        success_msg:
+          Found architecture {{ ansible_facts['architecture'] }}
