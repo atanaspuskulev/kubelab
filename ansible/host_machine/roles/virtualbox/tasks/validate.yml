@@ -1,0 +1,12 @@
+---
+- name: Validate minimun required VirtualBox version
+  ansible.builtin.assert:
+    that:
+      - virtualbox_min_ver is defined
+      - virtualbox_min_ver is string
+      - virtualbox_min_ver is ansible.builtin.match('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
+    fail_msg: >-
+      virtualbox_min_ver must be a string in MAJOR.MINOR.PATCH format.
+      Received: {{ virtualbox_min_version | default('undefined') }}
+    success_msg: >-
+      virtualbox_min_ver is set to {{ virtualbox_min_ver }}

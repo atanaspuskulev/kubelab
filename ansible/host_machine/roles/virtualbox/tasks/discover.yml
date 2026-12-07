@@ -1,0 +1,22 @@
+---
+- name: Discover Virtualbox executable
+  ansible.builtin.command:
+    cmd: which VBoxManage
+  register: virtualbox_executable_result
+  changed_when: false
+  failed_when: virtualbox_executable_result.rc not in [0, 1]
+
+- name: Discover installed Virtualbox version
+  ansible.builtin.command:
+    cmd: VBoxManage --version
+  register: installed_virtualbox_version
+  changed_when: false
+  when: virtualbox_executable_result.rc == 0
+
+- name: Normalize Virtualbox installed package version
+  ansible.builtin.set_fact:
+    virtualbox_installed_version: >- 
+      {{ installed_virtualbox_version.stdout 
+        | regex_search('^[0-9.]+') }}
+  when: virtualbox_executable_result.rc == 0
+

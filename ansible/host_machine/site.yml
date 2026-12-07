@@ -43,3 +43,6 @@
     
     - name: Validate host platform
       ansible.builtin.import_tasks: tasks/validate_platform.yml
+
+  roles:
+    - role: virtualbox
