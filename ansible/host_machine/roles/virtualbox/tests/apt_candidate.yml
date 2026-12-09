@@ -21,5 +21,32 @@
     loop_var: test_case
     label: "{{ test_case.candidate }}"
 
-- name: Test incompatible APT package candidate
-  ansible.builtin.import_tasks: apt_candidate_negative.yml
+- name: Test incompatible APT package candidates
+  ansible.builtin.include_tasks: apt_candidate_negative.yml
+  loop:
+    - candidate: "5.4.20"
+      expected_candidate: "5.4.20"
+      expected: "5.4.20"
+      assertion: "virtualbox_apt_candidate_number is version"
+    - candidate: "7.1.99-dfsg-1"
+      expected_candidate: "7.1.99-dfsg-1"
+      expected: "7.1.99"
+      assertion: "virtualbox_apt_candidate_number is version"
+    - candidate: "2:7.1.18-dfsg-1"
+      expected_candidate: "2:7.1.18-dfsg-1"
+      expected: "7.1.18"
+      assertion: "virtualbox_apt_candidate_number is version"
+    - candidate: "(none)"
+      expected_candidate: ""
+      expected: ""
+      assertion: "virtualbox_apt_candidate_number | length > 0"
+    - candidate: "unknown"
+      expected_candidate: ""
+      expected: ""
+      assertion: "virtualbox_apt_candidate_number | length > 0"
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.candidate }}"
+
+#- name: Test incompatible APT package candidate
+#  ansible.builtin.import_tasks: apt_candidate_negative.yml
