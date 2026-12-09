@@ -1,0 +1,11 @@
+---
+- name: Test Fedora repository bootstrap
+  hosts: virtualbox_test_hosts
+  gather_facts: true
+
+  vars_files:
+    - ../vars/main.yml
+
+  tasks:
+    - name: Configure RPM Fusion Free repository
+      ansible.builtin.import_tasks: ../platform/repositories/fedora.yml

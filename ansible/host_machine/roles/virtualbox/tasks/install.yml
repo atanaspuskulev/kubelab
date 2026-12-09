@@ -1,4 +1,7 @@
 ---
 - name: Provision Virtualbox via package manager
-  ansible.builtin.include_tasks: "{{ role_path }}/platform/{{ ansible_facts['pkg_mgr'] }}.yml"
+  ansible.builtin.include_tasks: >-
+    {{ role_path }}/platform/{{ 
+      os_package_manager[ansible_facts['pkg_mgr']] 
+    }}.yml
 

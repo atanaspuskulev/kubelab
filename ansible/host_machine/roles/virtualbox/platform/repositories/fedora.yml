@@ -1,0 +1,31 @@
+---
+- name: Discover RPM Fusion Free release package
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - rpmfusion-free-release
+  register: rpmfusion_release_result
+  changed_when: false
+  failed_when: rpmfusion_release_result.rc not in [0, 1]
+
+- name: Bootstrap RPM Fusion Free
+  when: rpmfusion_release_result.rc == 1
+  become: true
+  block:
+    - name: Import RPM Fusion Free signing key
+      ansible.builtin.rpm_key:
+        key: "{{ rpmfusion_free_key_url }}"
+        fingerprint: "{{ rpmfusion_free_key_fingerprint }}"
+        state: present
+
+    - name: Install RPM Fusion free repository
+      ansible.builtin.command:
+        argv:
+          - dnf
+          - --setopt=localpkg_gpgcheck=1
+          - -y
+          - install
+          - https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm
+      changed_when: true
+

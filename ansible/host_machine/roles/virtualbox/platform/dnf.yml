@@ -1,0 +1,7 @@
+---
+- name: Refresh DNF repository metadata
+  ansible.builtin.dnf:
+    update_cache: true
+    use_backend: auto
+  become: true
+

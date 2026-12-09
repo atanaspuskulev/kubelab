@@ -1,2 +1,11 @@
 ---
 virtualbox_min_ver: "7.2.0"
+os_package_managers:
+  apt: apt
+  dnf: dnf
+  dnf5: dnf
+  pacman: pacman
+  zypper: zypper
+
+rpmfusion_free_key_url: "https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-free-fedora-2020"
+rpmfusion_free_key_fingerprint: "E9A491A3DE247814E7E067EAE06F8ECDD651FF2E"
