@@ -1,3 +1,2 @@
-#SPDX-License-Identifier: MIT-0
-localhost
-
+[virtualbox_test_hosts]
+localhost ansible_connection=local

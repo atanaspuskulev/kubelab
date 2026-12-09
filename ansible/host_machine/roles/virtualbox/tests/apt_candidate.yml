@@ -1,0 +1,25 @@
+---
+- name: Test compatible APT package candidates
+  ansible.builtin.include_tasks: apt_candidate_positive.yml
+  loop:
+    - candidate: "7.2.20-dfsg-2"
+      expected_version: "7.2.20"
+
+    - candidate: "7.2.6-dfsg-4"
+      expected_version: "7.2.6"
+
+    - candidate: "7.2.0"
+      expected_version: "7.2.0"
+
+    - candidate: "1:7.2.6-dfsg-4"
+      expected_version: "7.2.6"
+
+    - candidate: "8.0.0"
+      expected_version: "8.0.0"
+
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.candidate }}"
+
+- name: Test incompatible APT package candidate
+  ansible.builtin.import_tasks: apt_candidate_negative.yml

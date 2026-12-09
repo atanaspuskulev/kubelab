@@ -1,0 +1,69 @@
+---
+- name: Test valid minimum Virtualbox version
+  ansible.builtin.include_tasks: ../tasks/validate.yml
+  vars:
+    virtualbox_min_ver: "7.2.0"
+
+- name: Test invalid minimum virtualbox version\
+  block:
+    - name: Execute validation with invalid version
+      ansible.builtin.include_tasks: ../tasks/validate.yml
+      vars:
+        virtualbox_min_ver: "7.2"
+
+  rescue:
+    - name: Check expected failure
+      ansible.builtin.assert:
+        that:
+          - "'MAJOR.MINOR.PATCH' in ansible_failed_result.msg"
+
+    - name: Record expected failure
+      ansible.builtin.set_fact:
+        validation_failure_detected: true
+
+- name: Verify invalid configuration was rejected
+  ansible.builtin.assert:
+    that:
+      - validation_failure_detected | default(false)
+    fail_msg: Invalid configuration was unexpectedly accepted
+
+- name: Test valid minimum version requirement (valid input)
+  ansible.builtin.include_tasks: ../tasks/validate.yml
+  vars:
+    virtualbox_min_ver: "{{ test_version }}"
+  loop:
+    - "7.2.0"
+    - "7.3.1"
+    - "8.0.0"
+  loop_control:
+    loop_var: test_version
+
+- name: Test invalid minimum version
+  ansible.builtin.include_tasks: validate_negative.yml
+  loop:
+    - value: "7.2"
+      assertion: "virtualbox_min_ver is match"
+
+    - value: "abc"
+      assertion: "virtualbox_min_ver is match"
+
+    - value: "03.033.2"
+      assertion: "virtualbox_min_ver is match"
+
+    - value: "-7.2.20"
+      assertion: "virtualbox_min_ver is match"
+
+    - value: ""
+      assertion: "virtualbox_min_ver is match"
+
+    - value: 505
+      assertion: "virtualbox_min_ver is string"
+
+    - value: null
+      assertion: "virtualbox_min_ver is string"
+
+    - value: true
+      assertion: "virtualbox_min_ver is string"
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.value }}"

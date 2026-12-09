@@ -1,9 +1,12 @@
 ---
 - name: Validate Virtualbox role configuration
-  ansible.builtin.import_tasks: validate.yml
+  ansible.builtin.include_tasks: validate.yml
 
 - name: Discover installed Virtualbox
-  ansible.builtin.import_tasks: discover.yml
+  ansible.builtin.include_tasks: discover.yml
 
 - name: Install Virtualbox
-  ansible.builtin.import_tasks: install.yml
+  ansible.builtin.include_tasks: install.yml
+  when: >
+    virtualbox_installed_version is not defined
+    or virtualbox_installed_version is version(virtualbox_min_ver, '<')

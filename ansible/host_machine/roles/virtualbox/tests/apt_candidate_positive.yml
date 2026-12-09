@@ -1,0 +1,21 @@
+---
+- name: Process compatible APT candidate
+  ansible.builtin.include_tasks: ../platform/apt_candidate.yml
+  vars:
+    virtualbox_min_ver: "7.2.0"
+    apt_cache_policy_output:
+      stdout: |
+        virtualbox:
+          Installed: (none)
+          Candidate: {{ test_case.candidate }}
+          Version table:
+             {{ test_case.candidate }} 500
+
+- name: Verify extracted APT package
+  ansible.builtin.assert:
+    that:
+      - virtualbox_apt_candidate == test_case.candidate
+      - virtualbox_apt_candidate_number == test_case.expected_version
+    fail_msg: >-
+      Incorrect package extraction for
+      '{{ test_case.candidate }}'.

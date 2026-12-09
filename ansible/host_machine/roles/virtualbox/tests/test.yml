@@ -1,6 +1,12 @@
 #SPDX-License-Identifier: MIT-0
 ---
-- hosts: localhost
-  remote_user: root
-  roles:
-    - virtualbox
+- name: Test Virtualbox role
+  hosts: virtualbox_test_hosts
+  gather_facts: false
+
+  tasks:
+    - name: Test configuration validation
+      ansible.builtin.import_tasks: validate.yml
+
+    - name: Test APT package processing
+      ansible.builtin.import_tasks: apt_candidate.yml

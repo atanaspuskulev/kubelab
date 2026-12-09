@@ -1,0 +1,36 @@
+---
+- name: Reset failure state
+  ansible.builtin.set_fact:
+    validation_failure_detected: false
+
+- name: Test for invalid or unavailable required version
+  block:
+    - name: Test lower version
+      ansible.builtin.include_tasks: ../platform/apt_candidate.yml
+      vars:
+        virtualbox_min_ver: "7.2.0"
+        apt_cache_policy_output:
+          stdout: |
+            virtualbox:
+              Installed: (none)
+              Candidate: 5.4.20
+              Version table:
+                 5.4.20 500
+  rescue:
+    - name: Fail against available Virtualbox package
+      ansible.builtin.assert:
+        that:
+          - ansible_failed_result.assertion is defined
+          - ansible_failed_result.assertion.startswith('virtualbox_apt_candidate_number is version')
+          - virtualbox_apt_candidate == '5.4.20'
+          - virtualbox_apt_candidate_number == '5.4.20'
+
+    - name: Record the failure
+      ansible.builtin.set_fact:
+        validation_failure_detected: true
+
+- name: Verify incompatible package was rejected
+  ansible.builtin.assert:
+    that:
+      - validation_failure_detected
+    fail_msg: Incompatible VirtualBox package was unexpectedly accepted.

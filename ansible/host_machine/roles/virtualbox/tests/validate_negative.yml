@@ -1,0 +1,40 @@
+---
+- name: Reset expected failure state
+  ansible.builtin.set_fact:
+    validation_failure_detected: false
+
+- name: Test invalid minimum VirtualBox version
+  block:
+    - name: Invalid version
+      ansible.builtin.include_tasks: ../tasks/validate.yml
+      vars:
+        virtualbox_min_ver: "{{ test_case.value }}"
+
+  rescue:
+    - name: Capture
+      ansible.builtin.set_fact:
+        validation_result: "{{ ansible_failed_result }}"
+    
+    - name: Inspect current test case
+      ansible.builtin.debug:
+        var: test_case
+
+    - name: Check expected failure
+      ansible.builtin.assert:
+        that:
+          - validation_result.assertion is defined
+          - validation_result.assertion.startswith(test_case.assertion)
+        fail_msg: >-
+          Validation failed for an unexpected reason.
+
+    - name: Record expected failure
+      ansible.builtin.set_fact:
+        validation_failure_detected: true
+
+- name: Verify invalid configuration was rejected
+  ansible.builtin.assert:
+    that:
+      - validation_failure_detected
+    fail_msg: >-
+      Invalid configuration '{{ test_case.value }}'
+      was unexpectedly accepted.

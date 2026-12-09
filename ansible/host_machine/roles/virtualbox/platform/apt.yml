@@ -11,34 +11,11 @@
   register: apt_cache_policy_output
   changed_when: false
   environment:
-    LC_ALL: Ci
+    LC_ALL: C
 
-- name: Exctract Virtualbox package candidate
-  ansible.builtin.set_fact: 
-    virtualbox_apt_candidate: >- 
-      {{ apt_cache_policy_output.stdout 
-        | regex_findall('(?m)^[ \t]*Candidate:[ \t]+([0-9]\S*)')
-        | first
-        | default('') }}
-
-- name: Extract Virtualbox number
-  ansible.builtin.set_fact:
-    virtualbox_apt_candidate_number: >-
-      {{ virtualbox_apt_candidate
-         | regex_findall('^(?:[0-9]+:)?([0-9]+\.[0-9]+\.[0-9]+)')
-         | first
-         | default('') }}
-
-- name: Validate available VirtualBox package
-  ansible.builtin.assert:
-    that:
-      - virtualbox_apt_candidate_number | length > 0
-      - virtualbox_apt_candidate_number is version(virtualbox_min_ver, '>=')
-    fail_msg: >-
-      VirtualBox {{ virtualbox_min_ver }} or newer is required.
-      Available package: {{ virtualbox_apt_candidate | default('none', true) }}.
-      Check the distribution repositories.
-
+- name: Process virtualbox package candidate
+  ansible.builtin.import_tasks: apt_candidate.ym
+  l
 - name: Install VirtualBox
   ansible.builtin.apt:
     name: "virtualbox={{ virtualbox_apt_candidate }}"
