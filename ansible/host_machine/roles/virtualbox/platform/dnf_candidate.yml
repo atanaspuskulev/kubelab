@@ -1,0 +1,30 @@
+---
+- name: Parse VirtualBox metadata
+  ansible.builtin.set_fact:
+    virtualbox_metadata: >-
+      {{ virtualbox_package_info.stdout
+        | trim
+        | split('|') }}
+
+- name: Validate VirtualBox package metadata
+  ansible.builtin.assert:
+    that:
+      - virtualbox_metadata | length == 2
+      - virtualbox_metadata | first | length > 0
+      - virtualbox_metadata | last | length > 0
+    fail_msg: >-
+      Invalid VirtualBox package metadata.
+      Received: {{ virtualbox_package_info.stdout }}
+
+- name: Extract VirtualBox package information
+  ansible.builtin.set_fact:
+    virtualbox_dnf_candidate: "{{ virtualbox_metadata | first }}"
+    virtualbox_dnf_candidate_number: "{{ virtualbox_metadata | last }}"
+
+- name: Validate VirtualBox minimum version number requirement
+  ansible.builtin.assert:
+    that:
+      - virtualbox_dnf_candidate_number is version(virtualbox_min_ver, '>=')
+    fail_msg: >-
+      Invalid VirtualBox version requested for install: {{ virtualbox_dnf_candidate_number }}.
+      {{ virtualbox_min_ver }} is the minimum requirement to be installed.

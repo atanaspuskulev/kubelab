@@ -1,3 +1,4 @@
 ---
 collections:
   - community.general
+    version: "14.1.0"

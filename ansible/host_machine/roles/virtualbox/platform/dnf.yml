@@ -1,7 +1,31 @@
 ---
+- name: Configure Fedora repositories
+  ansible.builtin.include_tasks: repositories/fedora.yml
+  when: ansible_facts['distribution'] == 'Fedora'
+
 - name: Refresh DNF repository metadata
   ansible.builtin.dnf:
     update_cache: true
     use_backend: auto
   become: true
 
+
+- name: Discover VirtualBox package version
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - -q
+      - repoquery
+      - --available
+      - --latest-limit=1
+      - "--arch={{ ansible_facts['architecture'] }}"
+      - --queryformat
+      - '%{name}-%{epoch}:%{version}-%{release}.%{arch}|%{version}'
+      - VirtualBox
+  register: virtualbox_package_info
+  changed_when: false
+  environment:
+    LC_ALL: C
+
+- name: Process VirtualBox package candidate
+  ansible.builtin.import_tasks: dnf_candidate.yml

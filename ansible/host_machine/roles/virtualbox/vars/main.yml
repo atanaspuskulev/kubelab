@@ -9,3 +9,7 @@ os_package_managers:
 
 rpmfusion_free_key_url: "https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-free-fedora-2020"
 rpmfusion_free_key_fingerprint: "E9A491A3DE247814E7E067EAE06F8ECDD651FF2E"
+
+rpmfusion_free_repositories:
+  - rpmfusion-free
+  - rpmfusion-free-updates
