@@ -5,3 +5,8 @@ supported_platforms:
       architectures:
         - x86_64
       min_version: "26.04"
+
+    Fedora:
+      architectures:
+        - x86_64
+      min_version: "36"
