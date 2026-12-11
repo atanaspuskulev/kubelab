@@ -1,0 +1,33 @@
+---
+- name: Reset expected failure state
+  ansible.builtin.set_fact:
+    validation_failure_detected: false
+
+- name: Test invalid DNF package disvovery
+  block:
+    - name: Process invalid DNF package candidate
+      ansible.builtin.include_tasks: ../platform/dnf_candidate.yml
+      vars:
+        virtualbox_min_ver: "7.2.0"
+        virtualbox_package_info:
+          stdout_lines: "{{ test_case.candidate }}"
+          stdout: "{{ test_case.candidate | join('\n') }}"
+
+  rescue:
+    - name: Verify expected assertion failure
+      ansible.builtin.assert:
+        that:
+          - ansible_failed_result.assertion is defined
+          - ansible_failed_result.assertion.startswith(test_case.assertion)
+
+    - name: Record expected failure
+      ansible.builtin.set_fact:
+        validation_failure_detected: true
+
+- name: Verify invalid DNF candidate was rejected
+  ansible.builtin.assert:
+    that:
+      - validation_failure_detected
+    fail_msg: >-
+      Invalid DNF package candidate {{ test_case.candidate }}
+      was unexpectedly accepted.

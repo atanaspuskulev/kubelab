@@ -10,3 +10,6 @@
 
     - name: Test APT package processing
       ansible.builtin.import_tasks: apt_candidate.yml
+
+    - name: Test DNF package candidate processing
+      ansible.builtin.import_tasks: dnf_candidate.yml

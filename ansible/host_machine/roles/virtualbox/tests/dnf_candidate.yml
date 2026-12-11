@@ -1,0 +1,53 @@
+---
+- name: Test valid DNF package candidates
+  ansible.builtin.include_tasks: dnf_candidate_positive.yml
+  loop:
+    - candidate:
+        - "VirtualBox-0:7.2.22-1.fc44.x86_64|7.2.22"
+      expected_candidate: "VirtualBox-0:7.2.22-1.fc44.x86_64"
+      expected_version: "7.2.22"
+
+    - candidate:
+        - "VirtualBox-0:7.2.0-1.fc44.x86_64|7.2.0"
+      expected_candidate: "VirtualBox-0:7.2.0-1.fc44.x86_64"
+      expected_version: "7.2.0"
+
+    - candidate:
+        - "VirtualBox-0:8.0.0-1.fc44.x86_64|8.0.0"
+      expected_candidate: "VirtualBox-0:8.0.0-1.fc44.x86_64"
+      expected_version: "8.0.0"
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.expected_version }}"
+
+- name: Test Invalid DNF package candidate
+  ansible.builtin.include_tasks: dnf_candidate_negative.yml
+
+  loop:
+    - candidate:
+        - "VirtualBox-0:7.0.8-1.fc36.x86_64|7.0.8"
+      assertion: "virtualbox_dnf_candidate_number is version"
+
+    - candidate: []
+      assertion: "virtualbox_dnf_candidates | length == 1"
+
+    - candidate:
+        - "VirtualBox-0:7.2.22-1.fc44.x86_64|7.2.22"
+        - "VirtualBox-0:7.2.20-1.fc44.x86_64|7.2.20"
+      assertion: "virtualbox_dnf_candidates | length == 1"
+
+    - candidate:
+        - "VirtualBox-0:7.2.22-1.fc44.x86_64"
+      assertion: "virtualbox_metadata | length == 2"
+
+    - candidate:
+        - "|7.2.22"
+      assertion: "virtualbox_metadata | first | length > 0"
+
+    - candidate:
+        - "VirtualBox-0:7.2.22-1.fc44.x86_64|"
+      assertion: "virtualbox_metadata | last | length > 0"
+
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.candidate }}"
