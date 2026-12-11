@@ -1,0 +1,33 @@
+---
+- name: Reset expected failure state
+  ansible.builtin.set_fact:
+    validation_failure_detected: false
+
+- name: Test for invalid installed VirtualBox package
+  block:
+    - name: Process invalid candidates
+      ansible.builtin.include_tasks: ../tasks/verify.yml
+      vars:
+        virtualbox_min_ver: "7.2.0"
+        virtualbox_executable_result:
+          rc: "{{ test_case.rc }}"
+        virtualbox_installed_version: "{{ test_case.version }}"
+
+  rescue:
+    - name: Verify expected assertion failure
+      ansible.builtin.assert:
+        that:
+          - ansible_failed_result.assertion is defined
+          - ansible_failed_result.assertion.startswith(test_case.assertion)
+    
+    - name: Record the failure
+      ansible.builtin.set_fact:
+        validation_failure_detected: true
+
+- name: Verify invalid VirtualBox package
+  ansible.builtin.assert:
+    that:
+      - validation_failure_detected
+    fail_msg: >-
+      Invalid VirtualBox installed package detected.
+      Info: {{ test_case }}

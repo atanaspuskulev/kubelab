@@ -1,0 +1,16 @@
+---
+- name: Verify that VirtualBox was installed
+  ansible.builtin.assert:
+    that:
+      - virtualbox_executable_result.rc == 0
+      - virtualbox_installed_version is defined
+      - virtualbox_installed_version is string
+      - virtualbox_installed_version | length > 0
+      - virtualbox_installed_version is version(virtualbox_min_ver, '>=')
+    fail_msg: >-
+      VirtualBox installation verification failed.
+      Detected version: {{ virtualbox_installed_version | default('unknown', true) }}.
+      Required minimum version: {{ virtualbox_min_ver }}.
+    success_msg: >-
+      VirtualBox {{ virtualbox_installed_version | default('unknown') }}
+      installation verified successfully.

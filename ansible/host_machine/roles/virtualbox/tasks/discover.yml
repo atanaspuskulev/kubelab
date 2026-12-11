@@ -16,7 +16,10 @@
 - name: Normalize Virtualbox installed package version
   ansible.builtin.set_fact:
     virtualbox_installed_version: >- 
-      {{ installed_virtualbox_version.stdout 
-        | regex_search('^[0-9.]+') }}
-  when: virtualbox_executable_result.rc == 0
+      {{ (installed_virtualbox_version.stdout 
+        | regex_search('^[0-9.]+')
+        | default('', true)) 
+        if virtualbox_executable_result.rc == 0
+        else ''
+      }}
 

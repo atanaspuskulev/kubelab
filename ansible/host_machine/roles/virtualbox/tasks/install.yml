@@ -5,3 +5,5 @@
       os_package_managers[ansible_facts['pkg_mgr']] 
     }}.yml
 
+- name: Rediscover VirtualBox after installation
+  ansible.builtin.include_tasks: discover.yml

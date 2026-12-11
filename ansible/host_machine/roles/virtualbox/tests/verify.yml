@@ -1,4 +1,43 @@
 ---
-- name: Test virtualbox role
+- name: Test valid VirtualBox installations
+  ansible.builtin.include_tasks: verify_positive.yml
+  loop:
+    - rc: 0
+      version: "7.2.20"
 
+    - rc: 0
+      version: "7.2.0"
 
+    - rc: 0
+      version: "8.0.0"
+
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case.version }}"
+
+- name: Test invalid VirtualBox installations
+  ansible.builtin.include_tasks: verify_negative.yml
+  loop:
+    - rc: 1
+      version: "7.2.20"
+      assertion: "virtualbox_executable_result.rc == 0"
+
+    - rc: 0
+      version: ""
+      assertion: "virtualbox_installed_version | length > 0"
+
+    - rc: 0
+      version: null
+      assertion: "virtualbox_installed_version is string"
+
+    - rc: 0
+      version: 720
+      assertion: "virtualbox_installed_version is string"
+
+    - rc: 0
+      version: "7.1.99"
+      assertion: "virtualbox_installed_version is version"
+
+  loop_control:
+    loop_var: test_case
+    label: "{{ test_case }}"

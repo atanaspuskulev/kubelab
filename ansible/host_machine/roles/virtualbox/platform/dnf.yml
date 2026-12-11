@@ -31,3 +31,13 @@
 
 - name: Process VirtualBox package candidate
   ansible.builtin.include_tasks: dnf_candidate.yml
+
+- name: Install VirtualBox
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - -y
+      - install
+      - "{{ virtualbox_dnf_candidate }}"
+  become: true
+

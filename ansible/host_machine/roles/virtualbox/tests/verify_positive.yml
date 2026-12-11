@@ -1,0 +1,19 @@
+---
+- name: Process for correct installed versions of Virtualbox
+  ansible.builtin.include_tasks: ../tasks/verify.yml
+  vars:
+    virtualbox_min_ver: "7.2.0"
+    virtualbox_executable_result:
+      rc: "{{ test_case.rc }}"
+    virtualbox_installed_version: "{{ test_case.version }}"
+
+- name: Test for correct candidates
+  ansible.builtin.assert:
+    that:
+      - virtualbox_executable_result.rc == test_case.rc
+      - virtualbox_installed_version is string
+      - virtualbox_installed_version == test_case.version
+      - virtualbox_installed_version is version(virtualbox_min_ver, '>=')
+    fail_msg: >-
+      Test fails at {{ test_case }}.
+

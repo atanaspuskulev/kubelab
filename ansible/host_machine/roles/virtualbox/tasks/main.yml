@@ -8,5 +8,8 @@
 - name: Install Virtualbox
   ansible.builtin.include_tasks: install.yml
   when: >
-    virtualbox_installed_version is not defined
+    virtualbox_installed_version | length == 0
     or virtualbox_installed_version is version(virtualbox_min_ver, '<')
+
+- name: Verify VirtualBox installation
+  ansible.builtin.include_tasks: verify.yml
