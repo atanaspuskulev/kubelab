@@ -1,0 +1,24 @@
+---
+- name: Gather host platform facts
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - "!min"
+      - system
+      - os_family
+      - distribution
+      - architecture
+      - pkg_mgr
+      - service_mgr
+
+- name: Host platform information
+  ansible.builtin.debug:
+    msg:
+      host_os: "{{ ansible_facts['system'] }}"
+      distribution: "{{ ansible_facts['distribution'] | default(False) }}"
+      architecture: "{{ ansible_facts['architecture'] | default(False) }}"
+      version: "{{ ansible_facts['distribution_version'] | default(False) }}"
+      codename: "{{ ansible_facts['distribution_release'] | default(False) }}"
+      pkg_mgr: "{{ ansible_facts['pkg_mgr'] | default(False) }}"
+
+

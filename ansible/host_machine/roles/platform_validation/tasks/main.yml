@@ -1,0 +1,6 @@
+---
+- name: Discover host platform
+  ansible.builtin.import_tasks: discover.yml
+
+- name: Validate host platform
+  ansible.builtin.import_tasks: validate.yml
