@@ -1,4 +1,14 @@
 ---
+- name: Debug platform configuration
+  ansible.builtin.debug:
+    msg:
+      direct: "{{ kubelab_config['ansible']['supported_platforms'] }}"
+      alias: "{{ supported_platforms }}"
+      direct_keys: "{{ kubelab_config['ansible']['supported_platforms'].keys() | list }}"
+      alias_keys: "{{ supported_platforms.keys() | list }}"
+      identical: "{{ supported_platforms == kubelab_config['ansible']['supported_platforms'] }}"
+      loaded_role_path: "{{ role_path }}"
+
 - name: Validate host OS
   ansible.builtin.assert:
     that:

@@ -1,8 +1,25 @@
 ---
+- name: Discover VirtualBox package candidates
+  ansible.builtin.set_fact:
+    virtualbox_dnf_candidates: >-
+      {{ virtualbox_package_info.stdout_lines
+        | unique
+        | list }}
+
+- name: Validates that only one unique package candidate exists
+  ansible.builtin.assert:
+    that:
+      - virtualbox_dnf_candidates | length == 1
+    fail_msg: >-
+      Expected exactly one unique VirtualBox package candidate.
+      Found {{ virtualbox_dnf_candidates | length }}: 
+      {{ virtualbox_dnf_candidates }}
+
 - name: Parse VirtualBox metadata
   ansible.builtin.set_fact:
     virtualbox_metadata: >-
-      {{ virtualbox_package_info.stdout
+      {{ virtualbox_dnf_candidates
+        | first
         | trim
         | split('|') }}
 

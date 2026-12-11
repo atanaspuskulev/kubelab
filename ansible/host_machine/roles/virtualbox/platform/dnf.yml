@@ -4,11 +4,13 @@
   when: ansible_facts['distribution'] == 'Fedora'
 
 - name: Refresh DNF repository metadata
-  ansible.builtin.dnf:
-    update_cache: true
-    use_backend: auto
-  become: true
-
+  ansible.builtin.command:
+    argv:
+      - dnf
+      - makecache
+      - --refresh
+  changed_when: false
+  become: false
 
 - name: Discover VirtualBox package version
   ansible.builtin.command:
@@ -28,4 +30,4 @@
     LC_ALL: C
 
 - name: Process VirtualBox package candidate
-  ansible.builtin.import_tasks: dnf_candidate.yml
+  ansible.builtin.include_tasks: dnf_candidate.yml

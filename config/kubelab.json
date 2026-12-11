@@ -1,0 +1,19 @@
+{
+    "ansible": {
+        "supported_platforms": {
+            "Linux": {
+                "Ubuntu": {
+                    "architectures": ["x86_64"],
+                    "min_version": "24.04"
+                },
+                "Fedora": {
+                    "architectures": ["x86_64"],
+                    "min_version": "42"
+                }
+            }
+        }
+    },
+    "virtualbox": {
+        "min_version": "7.2.0"
+    }
+}

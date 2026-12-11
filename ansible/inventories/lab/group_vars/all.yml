@@ -1,0 +1,5 @@
+---
+kubelab_config: >-
+  {{ lookup('ansible.builtin.file',
+    inventory_dir ~ '/../../../config/kubelab.json')
+    | from_json }}

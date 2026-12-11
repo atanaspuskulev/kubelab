@@ -1,5 +1,5 @@
 ---
-virtualbox_min_ver: "7.2.0"
+virtualbox_min_ver: "{{ kubelab_config['virtualbox']['min_version'] }}"
 os_package_managers:
   apt: apt
   dnf: dnf
