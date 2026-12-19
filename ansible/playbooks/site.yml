@@ -1,0 +1,43 @@
+---
+- name: Validate target system
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Validate target host
+      assert:
+        that:
+          - target_host is defined
+          - target_host is string
+          - target_host in groups['hypervisors']
+        fail_msg: >-
+          target_host must be one of:
+          {{ groups['hypervisors'] | join(', ') }}
+
+- name: Initialize Kubelab
+  hosts: "{{ target_host | mandatory }}"
+  gather_facts: false
+  any_errors_fatal: true
+
+  pre_tasks:
+    - name: Load Kubelab configuration
+      include_vars:
+        file: "{{ playbook_dir }}/../../config/kubelab.json"
+        name: kubelab
+
+    - name: Validate Kubelab config
+      import_tasks: tasks/validate_config.yml
+
+    - name: Gather host platform facts
+      setup:
+        gather_subset:
+          - '!all'
+          - '!min'
+          - system
+          - distribution
+          - pkg_mgr
+          - service_mgr
+
+    - name: Validate Host platform
+      import_tasks: tasks/validate_platform.yml

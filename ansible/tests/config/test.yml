@@ -1,0 +1,16 @@
+---
+- name: Test Kubelab config validation
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - cases.yml
+
+  tasks:
+    - name: Execute configuration test cases
+      include_tasks: tasks/run_case.yml
+      loop: "{{ config_test_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"

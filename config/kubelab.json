@@ -1,0 +1,33 @@
+{
+    "ansible": {
+        "supported_platforms": {
+            "Linux": {
+                "Ubuntu": {
+                    "min_version": "24.04"
+                }
+            }
+        }
+    },
+    "kvm": {
+        "vm_defaults": {
+            "vcpus": 2,
+            "memory_size": 4096,
+            "disk_size": 10
+        },
+        "virtual_machines": [
+            {
+                "name": "control-plane-1",
+                "role": "control-plane",
+                "disk_size": 15
+            },
+            {
+                "name": "worker-1",
+                "role": "worker"
+            },
+            {
+                "name": "worker-2",
+                "role": "worker"
+            }
+        ]
+    }
+}

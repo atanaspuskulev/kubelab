@@ -1,0 +1,15 @@
+---
+- name: Validate Distributions definitions
+  assert:
+    that:
+      - dist_item.value is mapping
+      - dist_item.value.min_version is defined
+      - dist_item.value.min_version is string
+      - dist_item.value.min_version | trim | length > 0
+    fail_msg: >-
+      Invalid configuration for {{ os_item.key }}/{{ dist_item.key }}.
+      min_verison must be a non-empty string. {{ dist_item.value.min_version | default('undefined') }} given.
+  loop: "{{ os_item.value | dict2items }}"
+  loop_control:
+    loop_var: dist_item
+    label: "{{ os_item.key }}/{{ dist_item.key }}"

@@ -1,0 +1,121 @@
+---
+config_test_cases:
+  - name: Valid configuration
+    expected_success: true
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: "24.04"
+      kvm: {}
+
+  - name: Missing Ansible section
+    expected_success: false
+    expected_failed_task: Validate mandatory configuration settings
+    config:
+      kvm: {}
+
+  - name: Empty supported platforms
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible:
+        supported_platforms: {}
+      kvm: {}
+
+  - name: Missing distribution minimum version
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu: {}
+      kvm: {}
+
+  - name: Missing KVM definition
+    expected_success: false
+    expected_failed_task: Validate mandatory configuration settings
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: "24.04"
+
+  - name: Missing supported_platform definition
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible: {}
+      kvm: {}
+
+  - name: Wrong supported_platforms definition
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible:
+        supported_platforms: ['Linux', 'Windows', 'MacOS']
+      kvm: {}
+
+  - name: Empty OS definition
+    expected_success: false
+    expected_failed_task: Validate OS definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux: {}
+      kvm: {}
+
+  - name: OS definition as a string
+    expected_success: false
+    expected_failed_task: Validate OS definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux: "Ubuntu"
+      kvm: {}
+
+  - name: Invalid distribution (as string)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu: "invalid"
+      kvm: {}
+   
+  - name: Numeric min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: 22.10
+      kvm: {}
+
+  - name: Empty min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: ""
+      kvm: {}
+
+  - name: White-space min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: "    "
+      kvm: {}

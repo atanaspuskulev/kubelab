@@ -1,0 +1,42 @@
+---
+- name: Validate mandatory configuration settings
+  assert:
+    that:
+      - kubelab is mapping
+      - kubelab.ansible is defined
+      - kubelab.ansible is mapping
+      - kubelab.kvm is defined
+      - kubelab.kvm is mapping
+    fail_msg: >-
+      Invalid Kubelab configuration. Please inspect your kubelab.json file.
+      The 'ansible' and 'kvm' sections must be dictionaries.
+
+- name: Validate supported platforms configuration
+  assert:
+    that:
+      - supported_platforms is defined
+      - supported_platforms is mapping
+      - supported_platforms | length > 0
+    fail_msg: >-
+      Supported platforms must be a non-empty dictionaly.
+  vars:
+    supported_platforms: >-
+       {{ kubelab.ansible.supported_platforms }}
+
+- name: Validate OS definitions
+  assert:
+    that:
+      - item.value is mapping
+      - item.value | length > 0
+    fail_msg: >-
+      Operating system '{{ item.key }}' must define at least one distribution.
+  loop: "{{ kubelab.ansible.supported_platforms | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Validate distribution for each OS
+  include_tasks: validate_distributions.yml
+  loop: "{{ kubelab.ansible.supported_platforms | dict2items }}"
+  loop_control:
+    loop_var: os_item
+    label: "{{ os_item.key }}"

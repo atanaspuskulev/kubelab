@@ -1,0 +1,29 @@
+---
+- name: Validate Host OS
+  assert:
+    that:
+      - ansible_facts['system'] in kubelab.ansible.supported_platforms
+    fail_msg: >-
+      Unsupported OS: {{ ansible_facts['system'] }}.
+
+- name: Validate distribution
+  assert:
+    that:
+      - ansible_facts['distribution'] in
+        kubelab.ansible.supported_platforms[ansible_facts['system']]
+    fail_msg: >-
+      Unsupported distribution: {{ ansible_facts['distribution'] }}
+
+- name: Validate distribution version
+  assert:
+    that:
+      - ansible_facts['distribution_version'] is version(
+        platform_config.min_version, '>=')
+    fail_msg: >-
+      Unsupported {{ ansible_facts['distribution'] }} version:
+      {{ ansible_facts['distribution_version'] }}.
+      Minimum supported version: {{ platform_config.min_version }}.
+  vars:
+    platform_config: >-
+      {{ kubelab.ansible.supported_platforms
+        [ansible_facts['system']][ansible_facts['distribution']] }}

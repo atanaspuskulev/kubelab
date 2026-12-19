@@ -1,0 +1,37 @@
+---
+- name: Initialize test case
+  set_fact:
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Run config validation
+  block:
+    - name: Run configuration validator
+      include_tasks: "{{ playbook_dir }}/../../playbooks/tasks/validate_config.yml"
+      vars:
+        kubelab: "{{ test_case.config }}"
+
+  rescue:
+    - name: Capture validation failure
+      set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+
+- name: Verify validation
+  assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Test '{{ test_case.name }}' failed.
+      Expected result: {{ test_case.expected_success }}.
+      Actual result: {{ validation_success }}.
+
+- name: Verify failed task
+  assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+    fail_msg: >-
+      Test '{{ test_case.name }}' failed.
+      Expected failed task: {{ test_case.expected_failed_task }}.
+      Actual failed task: {{ validation_failed_task }}.
+  when: not test_case.expected_success
