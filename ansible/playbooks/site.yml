@@ -41,3 +41,6 @@
 
     - name: Validate Host platform
       import_tasks: tasks/validate_platform.yml
+
+    - name: Validate KVM capabilities
+      import_tasks: tasks/validate_virtualization.yml

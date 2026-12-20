@@ -1,0 +1,20 @@
+---
+test_cases:
+  - name: Valid character device
+    device_path: /dev/null
+    expected_success: true
+
+  - name: Missing device
+    device_path: /dev/non-existent-device
+    expected_success: false
+    expected_failed_task: Validate KVM device
+
+  - name: Regular file instead of characted device
+    device_path: /etc/hosts
+    expected_success: false
+    expected_failed_task: Validate KVM device
+
+  - name: Directory instead of characted device
+    device_path: /tmp
+    expected_success: false
+    expected_failed_task: Validate KVM device

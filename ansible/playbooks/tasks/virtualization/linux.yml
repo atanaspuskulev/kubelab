@@ -1,0 +1,16 @@
+---
+- name: Check KVM device
+  stat:
+    path: "{{ kvm_device_path | default('/dev/kvm') }}"
+  register: kvm_device
+
+- name: Validate KVM device
+  assert:
+    that:
+      - kvm_device.stat.exists
+      - kvm_device.stat.ischr | default(false)
+    fail_msg: >-
+      KVM device is unavailable or invalid.
+      Verify hardware virtualization settings, 
+      kernel support and KVM module initialization.
+
