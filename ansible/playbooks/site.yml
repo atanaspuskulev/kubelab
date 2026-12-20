@@ -38,15 +38,23 @@
           - distribution
           - pkg_mgr
           - service_mgr
+          - user
+      become: false
 
     - name: Validate Host platform
       import_tasks: tasks/validate_platform.yml
 
     - name: Validate KVM capabilities
       import_tasks: tasks/validate_virtualization.yml
-
+    
+    - name: Resolve Kubelab paths
+      import_tasks: tasks/resolve_paths.yml
+    
     - name: Confirm infrastructure provisioning
       import_tasks: tasks/confirm_operation.yml
       vars:
         confirmation_message: >-
           Provision infrastructure on {{ inventory_hostname }}?
+
+    - name: Handle Kubelab state
+      import_tasks: tasks/initialize_state.yml

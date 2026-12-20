@@ -1,0 +1,3 @@
+---
+- name: Resolve platform-specific infrastructure paths
+  include_tasks: "paths/{{ ansible_facts['system'] | lower }}.yml" 

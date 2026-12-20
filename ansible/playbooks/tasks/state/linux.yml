@@ -1,0 +1,29 @@
+---
+- name: Create Kubelab config state directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0700'
+  loop:
+    - "{{ kubelab_config_dir }}"
+    - "{{ kubelab_state_dir }}"
+  become: false
+
+- name: Initialie Kubelab state file
+  copy:
+    content: |
+      {
+        "schema_version": 1,
+        "resources": {}
+      }
+    dest: "{{ kubelab_state_file }}"
+    mode: '0600'
+    force: false
+  become: false
+
+- name: Enforce state file permissions
+  file:
+    path: "{{ kubelab_state_file }}"
+    state: file
+    mode: '0600'
+  become: false
