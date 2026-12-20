@@ -1,0 +1,22 @@
+---
+- name: Validate explicit confirmation
+  assert:
+    that:
+      - confirm is boolean
+      - confirm == true
+    fail_msg: >-
+      Explicit confirmation must be boolean true.
+  when: confirm is defined
+
+- name: Request operation confirmation
+  pause:
+    prompt: "{{ confirmation_message }} [y/N]"
+  register: operation_confirmation
+  when: confirm is not defined
+
+- name: Validate interactive confirmation
+  assert:
+    that:
+      - (operation_confirmation.user_input | default('') | trim | lower) in ['y', 'yes']
+    fail_msg: Operation cancelled.
+  when: confirm is not defined

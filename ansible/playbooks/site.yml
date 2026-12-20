@@ -44,3 +44,9 @@
 
     - name: Validate KVM capabilities
       import_tasks: tasks/validate_virtualization.yml
+
+    - name: Confirm infrastructure provisioning
+      import_tasks: tasks/confirm_operation.yml
+      vars:
+        confirmation_message: >-
+          Provision infrastructure on {{ inventory_hostname }}?
