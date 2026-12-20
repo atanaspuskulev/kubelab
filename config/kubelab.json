@@ -8,7 +8,7 @@
             }
         }
     },
-    "kvm": {
+    "virtualization": {
         "vm_defaults": {
             "vcpus": 2,
             "memory_size": 4096,

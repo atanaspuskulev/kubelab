@@ -8,13 +8,13 @@ config_test_cases:
           Linux:
             Ubuntu:
               min_version: "24.04"
-      kvm: {}
+      virtualization: {}
 
   - name: Missing Ansible section
     expected_success: false
     expected_failed_task: Validate mandatory configuration settings
     config:
-      kvm: {}
+      virtualization: {}
 
   - name: Empty supported platforms
     expected_success: false
@@ -22,7 +22,7 @@ config_test_cases:
     config:
       ansible:
         supported_platforms: {}
-      kvm: {}
+      virtualization: {}
 
   - name: Missing distribution minimum version
     expected_success: false
@@ -32,9 +32,9 @@ config_test_cases:
         supported_platforms:
           Linux:
             Ubuntu: {}
-      kvm: {}
+      virtualization: {}
 
-  - name: Missing KVM definition
+  - name: Missing virtualization definition
     expected_success: false
     expected_failed_task: Validate mandatory configuration settings
     config:
@@ -49,7 +49,7 @@ config_test_cases:
     expected_failed_task: Validate supported platforms configuration
     config:
       ansible: {}
-      kvm: {}
+      virtualization: {}
 
   - name: Wrong supported_platforms definition
     expected_success: false
@@ -57,7 +57,7 @@ config_test_cases:
     config:
       ansible:
         supported_platforms: ['Linux', 'Windows', 'MacOS']
-      kvm: {}
+      virtualization: {}
 
   - name: Empty OS definition
     expected_success: false
@@ -66,7 +66,7 @@ config_test_cases:
       ansible:
         supported_platforms:
           Linux: {}
-      kvm: {}
+      virtualization: {}
 
   - name: OS definition as a string
     expected_success: false
@@ -75,7 +75,7 @@ config_test_cases:
       ansible:
         supported_platforms:
           Linux: "Ubuntu"
-      kvm: {}
+      virtualization: {}
 
   - name: Invalid distribution (as string)
     expected_success: false
@@ -85,7 +85,7 @@ config_test_cases:
         supported_platforms:
           Linux:
             Ubuntu: "invalid"
-      kvm: {}
+      virtualization: {}
    
   - name: Numeric min_version (of a distro)
     expected_success: false
@@ -96,7 +96,7 @@ config_test_cases:
           Linux:
             Ubuntu:
               min_version: 22.10
-      kvm: {}
+      virtualization: {}
 
   - name: Empty min_version (of a distro)
     expected_success: false
@@ -107,7 +107,7 @@ config_test_cases:
           Linux:
             Ubuntu:
               min_version: ""
-      kvm: {}
+      virtualization: {}
 
   - name: White-space min_version (of a distro)
     expected_success: false
@@ -118,4 +118,4 @@ config_test_cases:
           Linux:
             Ubuntu:
               min_version: "    "
-      kvm: {}
+      virtualization: {}

@@ -5,11 +5,11 @@
       - kubelab is mapping
       - kubelab.ansible is defined
       - kubelab.ansible is mapping
-      - kubelab.kvm is defined
-      - kubelab.kvm is mapping
+      - kubelab.virtualization is defined
+      - kubelab.virtualization is mapping
     fail_msg: >-
       Invalid Kubelab configuration. Please inspect your kubelab.json file.
-      The 'ansible' and 'kvm' sections must be dictionaries.
+      The 'ansible' and 'virtualization' sections must be dictionaries.
 
 - name: Validate supported platforms configuration
   assert:
