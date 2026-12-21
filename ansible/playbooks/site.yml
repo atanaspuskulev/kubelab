@@ -6,7 +6,7 @@
 
   tasks:
     - name: Validate target host
-      assert:
+      ansible.builtin.assert:
         that:
           - target_host is defined
           - target_host is string
@@ -22,15 +22,15 @@
 
   pre_tasks:
     - name: Load Kubelab configuration
-      include_vars:
-        file: "{{ playbook_dir }}/../../config/kubelab.json"
+      ansible.builtin.include_vars:
+        ansible.builtin.file: "{{ playbook_dir }}/../../config/kubelab.json"
         name: kubelab
 
     - name: Validate Kubelab config
-      import_tasks: tasks/validate_config.yml
+      ansible.builtin.import_tasks: tasks/validate_config.yml
 
     - name: Gather host platform facts
-      setup:
+      ansible.builtin.setup:
         gather_subset:
           - '!all'
           - '!min'
@@ -42,19 +42,19 @@
       become: false
 
     - name: Validate Host platform
-      import_tasks: tasks/validate_platform.yml
+      ansible.builtin.import_tasks: tasks/validate_platform.yml
 
     - name: Validate KVM capabilities
-      import_tasks: tasks/validate_virtualization.yml
+      ansible.builtin.import_tasks: tasks/validate_virtualization.yml
     
     - name: Resolve Kubelab paths
-      import_tasks: tasks/resolve_paths.yml
+      ansible.builtin.import_tasks: tasks/resolve_paths.yml
     
     - name: Confirm infrastructure provisioning
-      import_tasks: tasks/confirm_operation.yml
+      ansible.builtin.import_tasks: tasks/confirm_operation.yml
       vars:
         confirmation_message: >-
           Provision infrastructure on {{ inventory_hostname }}?
 
     - name: Handle Kubelab state
-      import_tasks: tasks/initialize_state.yml
+      ansible.builtin.import_tasks: tasks/initialize_state.yml

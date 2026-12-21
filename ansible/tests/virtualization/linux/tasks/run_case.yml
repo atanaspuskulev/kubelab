@@ -1,24 +1,24 @@
 ---
 - name: Initialize test result
-  set_fact:
+  ansible.builtin.set_fact:
     validation_success: true
     validation_failed_task: ""
 
 - name: Execute virtualization validation
   block:
     - name: Run Linux virtualization validation
-      include_tasks: "{{ playbook_dir }}/../../../playbooks/tasks/virtualization/linux.yml"
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../playbooks/tasks/virtualization/linux.yml"
       vars:
         kvm_device_path: "{{ test_case.device_path }}"
 
   rescue:
     - name: Capture validation failure
-      set_fact:
+      ansible.builtin.set_fact:
         validation_success: false
         validation_failed_task: "{{ ansible_failed_task.name }}"
 
 - name: Verify test result
-  assert:
+  ansible.builtin.assert:
     that:
       - validation_success == test_case.expected_success
       - validation_failed_task == (test_case.expected_failed_task | default(''))

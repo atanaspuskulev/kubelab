@@ -9,7 +9,7 @@
 
   tasks:
     - name: Run virtualization test cases
-      include_tasks: tasks/run_case.yml
+      ansible.builtin.include_tasks: tasks/run_case.yml
       loop: "{{ test_cases }}"
       loop_control:
         loop_var: test_case

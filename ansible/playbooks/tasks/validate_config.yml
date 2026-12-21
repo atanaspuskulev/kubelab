@@ -1,6 +1,6 @@
 ---
 - name: Validate mandatory configuration settings
-  assert:
+  ansible.builtin.assert:
     that:
       - kubelab is mapping
       - kubelab.ansible is defined
@@ -12,7 +12,7 @@
       The 'ansible' and 'virtualization' sections must be dictionaries.
 
 - name: Validate supported platforms configuration
-  assert:
+  ansible.builtin.assert:
     that:
       - supported_platforms is defined
       - supported_platforms is mapping
@@ -24,7 +24,7 @@
        {{ kubelab.ansible.supported_platforms }}
 
 - name: Validate OS definitions
-  assert:
+  ansible.builtin.assert:
     that:
       - item.value is mapping
       - item.value | length > 0
@@ -35,7 +35,7 @@
     label: "{{ item.key }}"
 
 - name: Validate distribution for each OS
-  include_tasks: validate_distributions.yml
+  ansible.builtin.include_tasks: validate_distributions.yml
   loop: "{{ kubelab.ansible.supported_platforms | dict2items }}"
   loop_control:
     loop_var: os_item

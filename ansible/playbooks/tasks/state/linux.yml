@@ -1,6 +1,6 @@
 ---
 - name: Create Kubelab config state directories
-  file:
+  ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     mode: '0700'
@@ -10,7 +10,7 @@
   become: false
 
 - name: Initialie Kubelab state file
-  copy:
+  ansible.builtin.copy:
     content: |
       {
         "schema_version": 1,
@@ -22,7 +22,7 @@
   become: false
 
 - name: Enforce state file permissions
-  file:
+  ansible.builtin.file:
     path: "{{ kubelab_state_file }}"
     state: file
     mode: '0600'

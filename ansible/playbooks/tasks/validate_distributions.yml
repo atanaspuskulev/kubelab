@@ -1,6 +1,6 @@
 ---
 - name: Validate Distributions definitions
-  assert:
+  ansible.builtin.assert:
     that:
       - dist_item.value is mapping
       - dist_item.value.min_version is defined

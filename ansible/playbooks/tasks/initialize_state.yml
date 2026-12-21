@@ -1,3 +1,3 @@
 ---
 - name: Initialize platform-specific Kubelab state
-  include_tasks: "state/{{ ansible_facts['system'] | lower }}.yml"
+  ansible.builtin.include_tasks: "state/{{ ansible_facts['system'] | lower }}.yml"

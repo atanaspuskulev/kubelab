@@ -1,11 +1,11 @@
 ---
 - name: Check KVM device
-  stat:
+  ansible.builtin.stat:
     path: "{{ kvm_device_path | default('/dev/kvm') }}"
   register: kvm_device
 
 - name: Validate KVM device
-  assert:
+  ansible.builtin.assert:
     that:
       - kvm_device.stat.exists
       - kvm_device.stat.ischr | default(false)

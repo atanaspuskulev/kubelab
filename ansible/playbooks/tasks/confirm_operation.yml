@@ -1,6 +1,6 @@
 ---
 - name: Validate explicit confirmation
-  assert:
+  ansible.builtin.assert:
     that:
       - confirm is boolean
       - confirm == true
@@ -9,13 +9,13 @@
   when: confirm is defined
 
 - name: Request operation confirmation
-  pause:
+  ansible.builtin.pause:
     prompt: "{{ confirmation_message }} [y/N]"
   register: operation_confirmation
   when: confirm is not defined
 
 - name: Validate interactive confirmation
-  assert:
+  ansible.builtin.assert:
     that:
       - (operation_confirmation.user_input | default('') | trim | lower) in ['y', 'yes']
     fail_msg: Operation cancelled.

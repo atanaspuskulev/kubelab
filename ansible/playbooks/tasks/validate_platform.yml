@@ -1,13 +1,13 @@
 ---
 - name: Validate Host OS
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['system'] in kubelab.ansible.supported_platforms
     fail_msg: >-
       Unsupported OS: {{ ansible_facts['system'] }}.
 
 - name: Validate distribution
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['distribution'] in
         kubelab.ansible.supported_platforms[ansible_facts['system']]
@@ -15,7 +15,7 @@
       Unsupported distribution: {{ ansible_facts['distribution'] }}
 
 - name: Validate distribution version
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['distribution_version'] is version(
         platform_config.min_version, '>=')

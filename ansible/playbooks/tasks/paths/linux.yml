@@ -1,12 +1,12 @@
 ---
 - name: Resolve Kubelab configuration directory
-  set_fact:
+  ansible.builtin.set_fact:
     kubelab_config_dir: "{{ ansible_facts['user_dir'] }}/.config/kubelab"
 
 - name: Resolve Kubelab state directory
-  set_fact:
+  ansible.builtin.set_fact:
     kubelab_state_dir: "{{ kubelab_config_dir }}/state"
 
 - name: Resolve Kubelab state file
-  set_fact:
+  ansible.builtin.set_fact:
     kubelab_state_file: "{{ kubelab_state_dir }}/current.json"
