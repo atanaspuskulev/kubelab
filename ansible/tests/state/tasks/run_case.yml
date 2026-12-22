@@ -1,0 +1,55 @@
+---
+- name: Initializa test case
+  ansible.builtin.set_fact:
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Create temporary state file
+  ansible.builtin.tempfile:
+    state: file
+    suffix: .json
+  register: test_state_file
+
+- name: Run state validations
+  block:
+    - name: Write test state content
+      ansible.builtin.copy:
+        content: "{{ test_case.content }}"
+        dest: "{{ test_state_file.path }}"
+        mode: '0600'
+
+    - name: Run states validator
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../playbooks/tasks/load_state.yml"
+      vars:
+        kubelab_state_file: "{{ test_state_file.path }}"
+
+  rescue:
+    - name: Capture validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+  
+  always:
+    - name: Remove temp state file
+      ansible.builtin.file:
+        path: "{{ test_state_file.path }}"
+        state: absent
+
+- name: Verify validation
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Test '{{ test_case.name }}' failed.
+      Expected result: {{ test_case.expected_success}}.
+      Actual result: {{ validation_success }}.
+
+- name: Verify failed task
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+    fail_msg: >-
+      Test '{{ test_case.name }}' failed.
+      Expected failed task: {{ test_case.expected_failed_task }}.
+      Actual failed task: {{ validation_failed_task }}.
+  when: not test_case.expected_success

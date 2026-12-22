@@ -13,7 +13,6 @@
   ansible.builtin.copy:
     content: |
       {
-        "schema_version": 1,
         "resources": {}
       }
     dest: "{{ kubelab_state_file }}"

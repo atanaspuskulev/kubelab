@@ -1,0 +1,48 @@
+---
+test_cases:
+  - name: Valid state with empty resource
+    content: |
+      {
+        "resources": {}
+      }
+    expected_success: true
+
+  - name: Valid state with populated resource
+    content: |
+      {
+        "resources": {
+          "virtual_machines": {
+            "worker-1": {
+              "status": "ok"
+            }
+          }
+        }
+      }
+    expected_success: true
+
+  - name: State root is not mapping
+    content: |
+      []
+    expected_success: false
+    expected_failed_task: Validate Kubelab state structure
+
+  - name: Missing resource property
+    content: |
+      {}
+    expected_success: false
+    expected_failed_task: Validate Kubelab state properties
+
+  - name: Resource is not a mapping
+    content: |
+      {
+        "resources": []
+      }
+    expected_success: false
+    expected_failed_task: Validate Kubelab state properties
+
+  - name: Malformed JSON
+    content: |
+      {
+        "resources":
+    expected_success: false
+    expected_failed_task: Unserialize Kubelab state

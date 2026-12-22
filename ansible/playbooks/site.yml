@@ -58,3 +58,6 @@
 
     - name: Handle Kubelab state
       ansible.builtin.import_tasks: tasks/initialize_state.yml
+
+    - name: Load Kubelab state
+      ansible.builtin.import_tasks: tasks/load_state.yml

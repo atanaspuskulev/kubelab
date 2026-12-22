@@ -1,2 +1,28 @@
 ---
+- name: Read Kubelab state
+  ansible.builtin.slurp:
+    src: "{{ kubelab_state_file }}"
+  register: kubelab_state_raw
+  become: false
 
+- name: Unserialize Kubelab state
+  ansible.builtin.set_fact:
+    kubelab_state: >-
+      {{ kubelab_state_raw.content | b64decode | from_json }}
+
+- name: Validate Kubelab state structure
+  ansible.builtin.assert:
+    that:
+      - kubelab_state is mapping
+    fail_msg: >-
+      Invalid Kubelab state structure.
+      Expected a mapping in '{{ kubelab_state_file }}'.
+
+- name: Validate Kubelab state properties
+  ansible.builtin.assert:
+    that:
+      - kubelab_state.resources is defined 
+        and kubelab_state.resources is mapping
+    fail_msg: >-
+      A mandatory Kubelab state property is missing;
+      Both 'schema_version' and 'resources' must exists.
