@@ -1,0 +1,71 @@
+---
+- name: Load distribution-specific virtualization variables
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['distribution'] }}.yml"
+
+- name: Validate QEMU package discovery
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] in qemu_packages
+    fail_msg: >-
+      No QEMU package defined for this architecture ({{ ansible_facts['architecture'] }}) 
+      on {{ ansible_facts['distribution'] }}.
+
+- name: Gather package installation facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Identify missing virtualization packages
+  ansible.builtin.set_fact:
+    missing_virtualization_packages: >-
+      {{
+        virtualization_packages |
+        difference(ansible_facts['packages'].keys() | list) | sort
+      }}
+
+- name: Collect currently installed packages
+  ansible.builtin.set_fact:
+    installed_packages_before: "{{ ansible_facts['packages'].keys() | list }}"
+
+- name: Provision virtualization packages
+  when: missing_virtualization_packages | length > 0
+  block:
+    - name: Install missing virtualization packages
+      ansible.builtin.package:
+        name: "{{ missing_virtualization_packages }}"
+        state: present
+      become: true
+
+  always:
+    - name: Refresh installed packages facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Collect installed packages
+      ansible.builtin.set_fact:
+        newly_installed_packages: >-
+          {{
+            ansible_facts['packages'].keys() | list |
+            difference(installed_packages_before) | sort
+          }}
+
+    - name: Update packages ownership state
+      ansible.builtin.set_fact:
+        kubelab_state: >-
+          {{
+            kubelab_state | combine({
+              'resources': {
+                'packages': (
+                  kubelab_state.resources.packages | default([]) |
+                  union(newly_installed_packages) | sort
+                )
+              }
+            }, recursive=true)
+          }}
+
+    - name: Persist Kubelab state
+      ansible.builtin.copy:
+        content: "{{ kubelab_state | to_nice_json }}\n"
+        dest: "{{ kubelab_state_file }}"
+        mode: '0600'
+      become: false

@@ -1,0 +1,14 @@
+---
+qemu_packages:
+  x86_64: qemu-system-x86
+  aarch64: qemu-system-arm
+
+virtualization_packages:
+  - "{{ qemu_packages[ansible_facts['architecture']] }}"
+  - qemu-utils
+  - libvirt-daemon-system
+  - libvirt-clients
+  - virtinst
+  - python3-libvirt
+  - python3-lxml
+  - cloud-image-utils

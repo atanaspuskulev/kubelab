@@ -23,7 +23,7 @@
   pre_tasks:
     - name: Load Kubelab configuration
       ansible.builtin.include_vars:
-        ansible.builtin.file: "{{ playbook_dir }}/../../config/kubelab.json"
+        file: "{{ playbook_dir }}/../../config/kubelab.json"
         name: kubelab
 
     - name: Validate Kubelab config
@@ -61,3 +61,6 @@
 
     - name: Load Kubelab state
       ansible.builtin.import_tasks: tasks/load_state.yml
+
+  roles:
+    - virtualization
