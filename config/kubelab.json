@@ -14,19 +14,36 @@
             "memory_size": 4096,
             "disk_size": 10
         },
+        "network": {
+            "name": "kubelab",
+            "bridge": "virbr-kubelab",
+            "mode": "nat",
+            "gateway": "172.22.0.1",
+            "prefix": 24,
+            "dhcp": {
+                "start": "172.22.0.100",
+                "end": "172.22.0.200"
+            }
+        },
         "virtual_machines": [
             {
                 "name": "control-plane-1",
                 "role": "control-plane",
-                "disk_size": 15
+                "disk_size": 15,
+                "ip_addr": "172.22.0.10",
+                "mac_addr": "52:54:00:00:00:10"
             },
             {
                 "name": "worker-1",
-                "role": "worker"
+                "role": "worker",
+                "ip_addr": "172.22.0.11",
+                "mac_addr": "52:54:00:00:00:11"
             },
             {
                 "name": "worker-2",
-                "role": "worker"
+                "role": "worker",
+                "ip_addr": "172.22.0.12",
+                "mac_addr": "52:54:00:00:00:12"
             }
         ]
     }
