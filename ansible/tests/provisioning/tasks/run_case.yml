@@ -1,0 +1,14 @@
+---
+- name: Execute missing packages discovery
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/../../roles/virtualization/tasks/compare_packages.yml"
+  vars:
+    packages_source: "{{ test_case.packages_source }}"
+    packages_excluded: "{{ test_case.packages_excluded }}"
+
+- name: Validate missing packages result
+  ansible.builtin.assert:
+    that:
+      - package_difference == test_case.expected_package_difference
+    fail_msg: >-
+      Expected {{ test_case.expected_package_difference }},
+      but got {{ package_difference }}.

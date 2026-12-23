@@ -16,12 +16,14 @@
     manager: auto
 
 - name: Identify missing virtualization packages
+  ansible.builtin.import_tasks: compare_packages.yml
+  vars:
+    packages_source: "{{ virtualization_packages }}"
+    packages_excluded: "{{ ansible_facts['packages'].keys() | list }}"
+
+- name: Record missing virtualization packages
   ansible.builtin.set_fact:
-    missing_virtualization_packages: >-
-      {{
-        virtualization_packages |
-        difference(ansible_facts['packages'].keys() | list) | sort
-      }}
+    missing_virtualization_packages: "{{ package_difference }}"
 
 - name: Collect currently installed packages
   ansible.builtin.set_fact:
@@ -41,13 +43,15 @@
       ansible.builtin.package_facts:
         manager: auto
 
-    - name: Collect installed packages
+    - name: Identify newly installed packages
+      ansible.builtin.import_tasks: compare_packages.yml
+      vars:
+        packages_source: "{{ ansible_facts['packages'].keys() | list }}"
+        packages_excluded: "{{ installed_packages_before }}"
+
+    - name: Record newly installed packages
       ansible.builtin.set_fact:
-        newly_installed_packages: >-
-          {{
-            ansible_facts['packages'].keys() | list |
-            difference(installed_packages_before) | sort
-          }}
+        newly_installed_packages: "{{ package_difference }}"
 
     - name: Update packages ownership state
       ansible.builtin.set_fact:

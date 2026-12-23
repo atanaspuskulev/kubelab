@@ -1,0 +1,8 @@
+---
+- name: Calculate package difference
+  ansible.builtin.set_fact:
+    package_difference: >-
+      {{
+        packages_source |
+        difference(packages_excluded) | sort
+      }}

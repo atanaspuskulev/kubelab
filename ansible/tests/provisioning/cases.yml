@@ -1,0 +1,65 @@
+---
+required_packages:
+  - libvirt-clients
+  - qemu-utils
+  - virtinst
+
+test_cases:
+  - name: All required packages missing
+    packages_source: "{{ required_packages }}"
+    packages_excluded: 
+      - curl
+    expected_package_difference: "{{ required_packages }}"
+
+  - name: Installed some packages found
+    packages_source: "{{ required_packages }}"
+    packages_excluded:
+      - curl
+      - qemu-utils
+      - virtinst
+    expected_package_difference:
+      - libvirt-clients
+
+  - name: All packages installed
+    packages_source: "{{ required_packages }}"
+    packages_excluded: "{{ required_packages }}"
+    expected_package_difference: []
+
+  - name: No packages installed
+    packages_source: "{{ required_packages }}"
+    packages_excluded: []
+    expected_package_difference:
+      - libvirt-clients
+      - qemu-utils
+      - virtinst
+
+ownership_test_cases:
+  - name: Discover newly installed packages
+    packages_excluded: []
+    packages_source: "{{ required_packages }}"
+    expected_package_difference: "{{ required_packages }}"
+
+  - name: Continue installing missed packages
+    packages_excluded:
+      - virtinst
+    packages_source: "{{ required_packages }}"
+    expected_package_difference:
+      - libvirt-clients
+      - qemu-utils
+
+  - name: Installed dependencies before
+    packages_excluded:
+      - curl
+      - liburing2
+    packages_source: "{{ ['curl', 'liburing2'] + required_packages }}"
+    expected_package_difference: "{{ required_packages }}"
+
+  - name: Newly installed dependencies
+    packages_excluded:
+      - curl
+    packages_source: "{{ ['curl', 'liburing2'] + required_packages }}"
+    expected_package_difference:
+      - liburing2
+      - libvirt-clients
+      - qemu-utils
+      - virtinst

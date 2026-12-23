@@ -1,0 +1,16 @@
+---
+- name: Test package provisioning
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - cases.yml
+
+  tasks:
+    - name: Run package provisioning test cases
+      ansible.builtin.include_tasks: tasks/run_case.yml
+      loop: "{{ test_cases + ownership_test_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"
