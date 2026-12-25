@@ -1,0 +1,173 @@
+---
+- name: Validate Kubelab network configuration
+  vars:
+    klab_network: "{{ kubelab.virtualization.network }}"
+    klab_vms: "{{ kubelab.virtualization.virtual_machines }}"
+    klab_subnet: >-
+      {{
+        (klab_network.gateway ~ '/' ~ klab_network.prefix) |
+        ansible.utils.ipv4('network/prefix')
+      }}
+    klab_network_addr: "{{ klab_subnet | ansible.utils.ipv4('network') }}"
+    klab_broadcast_addr: "{{ klab_subnet | ansible.utils.ipv4('broadcast') }}"
+
+  block:
+    - name: Validate Kubelab mandatory network configuration
+      ansible.builtin.assert:
+        that:
+          - klab_network is defined
+          - klab_network is mapping
+          - klab_network | length > 0
+        fail_msg: >-
+          Network configuration must be a non-empty dictionary.
+
+    - name: Validate network mandatory properties
+      ansible.builtin.assert:
+        that:
+          - klab_network.name is defined
+          - klab_network.bridge is defined
+          - klab_network.mode is defined
+          - klab_network.gateway is defined
+          - klab_network.prefix is defined
+          - klab_network.dhcp is defined
+          - klab_network.dhcp is mapping
+          - klab_network.dhcp.start is defined
+          - klab_network.dhcp.end is defined
+        fail_msg: >-
+          Network configuration is missing mandatory properties or
+          contains DHCP invalid definitions.
+
+    - name: Validate network properties types
+      ansible.builtin.assert:
+        that:
+          - klab_network.name is string and klab_network.name | trim| length > 0
+          - klab_network.bridge is string and klab_network.bridge | trim| length > 0
+          - klab_network.mode is string and klab_network.mode | trim| length > 0
+          - klab_network.gateway is string
+          - klab_network.prefix is integer
+          - klab_network.dhcp.start is string
+          - klab_network.dhcp.end is string
+        fail_msg: >-
+          Network configuration contains invalid property types 
+          or empty mandatory values.
+
+    - name: Validate network property constraints
+      ansible.builtin.assert:
+        that:
+          - klab_network.mode in ['nat']
+          - klab_network.prefix >= 1 and klab_network.prefix <= 30
+        fail_msg: >-
+          Unsupported network forwarding mode or 
+          invalid IPv4 subnet prefix. 
+          Supported modes: 'nat'. Valid prefix range: 1-30.
+
+    - name: Validate network IPv4 addresses
+      ansible.builtin.assert:
+        that:
+          - (item.value | ansible.utils.ipv4('address')) == item.value
+        fail_msg: >-
+          Network configuration contains invalid IPv4 address for 
+          '{{ item.key }}': {{ item.value }}.
+      loop:
+        - { key: "gateway", value: "{{ klab_network.gateway }}" }
+        - { key: "dhcp_start", value: "{{ klab_network.dhcp.start }}" }
+        - { key: "dhcp_end", value: "{{ klab_network.dhcp.end }}" }
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate DHCP subnet membership
+      ansible.builtin.assert:
+        that:
+          - (item.value | ansible.utils.ipv4(klab_subnet)) == item.value
+        fail_msg: >-
+          Address '{{ item.value }}' for '{{ item.key }}' does 
+          not belong to the Kubelab network subnet '{{ klab_subnet }}'.
+      loop:
+        - { key: "dhcp_start", value: "{{ klab_network.dhcp.start }}" }
+        - { key: "dhcp_end", value: "{{ klab_network.dhcp.end }}" }
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate virtual machines collection
+      ansible.builtin.assert:
+        that:
+          - klab_vms is defined
+          - klab_vms is sequence
+          - klab_vms is not string
+          - klab_vms is not mapping
+          - klab_vms | length > 0
+        fail_msg: >-
+          Virtual machines configuration must be a non-empty list.
+
+    - name: Validate mandatory VM network properties
+      ansible.builtin.assert:
+        that:
+          - item is mapping
+          - item.name is defined
+          - item.name is string and item.name | trim | length > 0
+          - item.ip_addr is defined
+          - item.ip_addr is string and item.ip_addr | ansible.utils.ipv4('address') == item.ip_addr
+          - item.mac_addr is defined
+          - item.mac_addr is string
+        fail_msg: >-
+          Virtual machine '{{ item.name | default('unknown') }}' must define a valid name,
+          IP address and MAC address.
+      loop: "{{ klab_vms }}"
+
+    - name: Validate VM IPv4 addresses
+      ansible.builtin.assert:
+        that:
+          - (item.ip_addr | ansible.utils.ipv4('address')) == item.ip_addr
+          - (item.ip_addr | ansible.utils.ipv4(klab_subnet)) == item.ip_addr
+          - item.ip_addr != klab_network_addr
+          - item.ip_addr != klab_broadcast_addr
+          - item.ip_addr != klab_network.gateway
+        fail_msg: >-
+          Invalid IPv4 address '{{ item.ip_addr }}'
+          for virtual machine '{{ item.name }}'.
+      loop: "{{ klab_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Validate VM addresses against DHCP range
+      ansible.builtin.assert:
+        that:
+          - vm_ip < dhcp_start or vm_ip > dhcp_end
+        fail_msg: >-
+          IPv4 address '{{ item.ip_addr }}' for virtual machine
+          '{{ item.name }}' overlaps with the dynamic DHCP range.
+      vars:
+        vm_ip: "{{ item.ip_addr | ansible.utils.ipaddr('int') }}"
+        dhcp_start: "{{ klab_network.dhcp.start | ansible.utils.ipaddr('int') }}"
+        dhcp_end: "{{ klab_network.dhcp.end | ansible.utils.ipaddr('int') }}"
+      loop: "{{ klab_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Validate VM MAC addresses
+      ansible.builtin.assert:
+        that:
+          - item.mac_addr is match('^[0-9a-fA-F][02468aAcCeE](:[0-9a-fA-F]{2}){5}$')
+          - item.mac_addr != '00:00:00:00:00:00'
+        fail_msg: >-
+          Invalid unicast MAC address '{{ item.mac_addr }}'
+          for virtual machine '{{ item.name }}'.
+      loop: "{{ klab_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Validate unique VM properties
+      ansible.builtin.assert:
+        that:
+          - values | length == values | unique(case_sensitive=item.case_sensitive) | length
+        fail_msg: >-
+          Duplicate virtual machine property '{{ item.property }}'.
+      vars:
+        values: >-
+          {{ klab_vms | map(attribute=item.property) | list }}
+      loop:
+        - { property: "name", case_sensitive: true }
+        - { property: "ip_addr", case_sensitive: false }
+        - { property: "mac_addr", case_sensitive: false }
+      loop_control:
+        label: "{{ item.property }}"
