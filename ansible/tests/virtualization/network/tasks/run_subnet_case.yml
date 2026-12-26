@@ -1,0 +1,59 @@
+---
+- name: Prepare subnet validation test data
+  ansible.builtin.set_fact:
+    discovered_libvirt_networks: "{{ test_case.networks }}"
+    discovered_host_interfaces: "{{ test_case.interfaces }}"
+    discovered_host_routes: "{{ test_case.routes }}"
+    existing_kubelab_networks: >-
+      {{
+        test_case.networks
+        | selectattr('name', 'equalto', 'kubelab')
+        | list
+      }}
+    kubelab:
+      virtualization:
+        network:
+          name: kubelab
+          bridge: virbr-kubelab
+          gateway: 172.22.0.1
+          prefix: 24
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Execute subnet validation
+  block:
+    - name: Include network subnet validation
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/validate_network_subnets.yml"
+
+  rescue:
+    - name: Record subnet validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+
+- name: Validate subnet test result
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected subnet validation result:
+      {{ test_case.name }}
+
+- name: Validate expected subnet failure
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+      - ansible_failed_result.results is defined
+      - >-
+        ansible_failed_result.results
+        | selectattr('failed', 'defined')
+        | selectattr('failed', 'equalto', true)
+        | selectattr('assertion', 'defined')
+        | selectattr('evaluated_to', 'defined')
+        | selectattr('evaluated_to', 'equalto', false)
+        | list
+        | length > 0
+    fail_msg: >-
+      Unexpected subnet validation failure:
+      {{ test_case.name }}
+  when: not test_case.expected_success

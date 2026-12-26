@@ -56,3 +56,6 @@
 
 - name: Validate discovered network bridge
   ansible.builtin.import_tasks: validate_network_bridge.yml
+
+- name: Validate network subnet availability
+  ansible.builtin.import_tasks: validate_network_subnets.yml

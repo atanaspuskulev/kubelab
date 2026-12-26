@@ -7,6 +7,7 @@
     - cases.yml
     - ownership_cases.yml
     - bridge_cases.yml
+    - subnet_cases.yml
 
   tasks:
     - name: Execute network normalization test cases
@@ -26,6 +27,13 @@
     - name: Execute network bridge test cases
       ansible.builtin.include_tasks: tasks/run_bridge_case.yml
       loop: "{{ network_bridge_test_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"
+
+    - name: Execute network subnet test cases
+      ansible.builtin.include_tasks: tasks/run_subnet_case.yml
+      loop: "{{ network_subnet_test_cases }}"
       loop_control:
         loop_var: test_case
         label: "{{ test_case.name }}"

@@ -1,0 +1,177 @@
+---
+network_subnet_test_cases:
+  - name: No existing infrastructure
+    networks: []
+    interfaces: []
+    routes: []
+    expected_success: true
+
+  - name: Unrelated libvirt subnet
+    networks:
+      - name: default
+        subnets:
+          - 192.168.122.0/24
+    interfaces: []
+    routes: []
+    expected_success: true
+
+  - name: Identical libvirt subnet
+    networks:
+      - name: external-network
+        subnets:
+          - 172.22.0.0/24
+    interfaces: []
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate libvirt subnet availability
+
+  - name: Libvirt subnet contains Kubelab subnet
+    networks:
+      - name: external-network
+        subnets:
+          - 172.22.0.0/16
+    interfaces: []
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate libvirt subnet availability
+
+  - name: Kubelab subnet contains libvirt subnet
+    networks:
+      - name: external-network
+        subnets:
+          - 172.22.0.128/25
+    interfaces: []
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate libvirt subnet availability
+
+  - name: Adjacent libvirt subnet
+    networks:
+      - name: external-network
+        subnets:
+          - 172.22.1.0/24
+    interfaces: []
+    routes: []
+    expected_success: true
+
+  - name: Overlapping host interface subnet
+    networks: []
+    interfaces:
+      - ifname: docker0
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 16
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate host interface subnet availability
+
+  - name: Host interface with IPv6 address only
+    networks: []
+    interfaces:
+      - ifname: eth0
+        addr_info:
+          - family: inet6
+            local: fe80::1
+            prefixlen: 64
+    routes: []
+    expected_success: true
+
+  - name: Host interface without addresses
+    networks: []
+    interfaces:
+      - ifname: eth0
+    routes: []
+    expected_success: true
+
+  - name: Overlapping static route
+    networks: []
+    interfaces: []
+    routes:
+      - dst: 172.22.0.0/16
+        gateway: 192.168.1.254
+        dev: eth0
+    expected_success: false
+    expected_failed_task: Validate host route subnet availability
+
+  - name: Default routes
+    networks: []
+    interfaces: []
+    routes:
+      - dst: default
+        gateway: 192.168.1.1
+        dev: eth0
+      - dst: 0.0.0.0/0
+        gateway: 192.168.1.1
+        dev: eth0
+    expected_success: true
+
+  - name: Overlapping host route
+    networks: []
+    interfaces: []
+    routes:
+      - dst: 172.22.0.50
+        dev: eth0
+        type: local
+        table: local
+    expected_success: false
+    expected_failed_task: Validate host route subnet availability
+
+  - name: Overlapping inactive interface route
+    networks: []
+    interfaces: []
+    routes:
+      - dst: 172.22.0.0/16
+        dev: docker0
+        flags:
+          - linkdown
+    expected_success: false
+    expected_failed_task: Validate host route subnet availability
+
+  - name: Existing owned Kubelab infrastructure
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 24
+    routes:
+      - dst: 172.22.0.0/24
+        dev: virbr-kubelab
+        protocol: kernel
+        scope: link
+    expected_success: true
+
+  - name: Overlapping gateway route on owned bridge
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces: []
+    routes:
+      - dst: 172.22.0.128/25
+        dev: virbr-kubelab
+        gateway: 172.22.0.10
+    expected_success: false
+    expected_failed_task: Validate host route subnet availability
+
+  - name: Owned network with overlapping external network
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+      - name: external-network
+        bridge: virbr-external
+        subnets:
+          - 172.22.0.0/16
+    interfaces: []
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate libvirt subnet availability
