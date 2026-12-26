@@ -11,7 +11,13 @@
           'name': item.network.name,
           'uuid': item.network.uuid,
           'bridge': (item.network.bridge | default({}, true)).get('@name', none),
-          'subnets': ipv4_subnets | from_yaml
+          'subnets': ipv4_subnets | from_yaml,
+          'metadata': item.network.metadata | default({}, true),
+          'managed_by_kubelab': (
+            ownership_metadata.get('@xmlns:klab') == 'urn:kubelab:ownership'
+            and
+            ownership_metadata.get('klab:managed-by') == 'kubelab'
+          )
         }]
       }}
   vars:
@@ -33,6 +39,13 @@
         {% endif %}
       {% endfor %}
       {{ subnets | to_json }}
+    ownership_metadata: >-
+      {{
+        (
+          (item.network.metadata | default({}, true))
+          .get('klab:ownership', {}) | default({}, true)
+        )
+      }}
   loop: "{{ parsed_libvirt_networks }}"
   loop_control:
     label: "{{ item.network.name }}"

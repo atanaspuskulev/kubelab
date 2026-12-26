@@ -51,3 +51,34 @@ network_normalization_test_cases:
         "@prefix": "24"
     expected_subnets:
       - "192.168.122.0/24"
+
+  - name: Valid Kubelab ownership metadata
+    metadata:
+      'klab:ownership':
+        '@xmlns:klab': 'urn:kubelab:ownership'
+        'klab:managed-by': 'kubelab'
+    expected_subnets: []
+    expected_managed_by_kubelab: true
+
+  - name: Invalid ownership namespace
+    metadata:
+      'klab:ownership':
+        '@xmlns:klab': 'urn:other:ownership'
+        'klab:managed-by': 'kubelab'
+    expected_subnets: []
+    expected_managed_by_kubelab: false
+
+  - name: Invalid ownership manager
+    metadata:
+      'klab:ownership':
+        '@xmlns:klab': 'urn:kubelab:ownership'
+        'klab:managed-by': 'other'
+    expected_subnets: []
+    expected_managed_by_kubelab: false
+
+  - name: Unrelated ownership metadata
+    metadata:
+      'other:ownership':
+        '@xmlns:other': 'urn:other:ownership'
+    expected_subnets: []
+    expected_managed_by_kubelab: false

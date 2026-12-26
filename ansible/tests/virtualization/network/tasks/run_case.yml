@@ -17,6 +17,11 @@
               {'ip': test_case.ip}
               if test_case.ip is defined
               else {}
+            ) |
+            combine(
+              {'metadata': test_case.metadata}
+              if test_case.metadata is defined
+              else {}
             )
           }}
 
@@ -31,6 +36,7 @@
       - discovered_libvirt_networks[0].uuid == '765d9c41-6edd-4618-80da-1105dd90858f'
       - discovered_libvirt_networks[0].bridge == expected_bridge
       - discovered_libvirt_networks[0].subnets == test_case.expected_subnets
+      - discovered_libvirt_networks[0].managed_by_kubelab == (test_case.expected_managed_by_kubelab | default(false))
     fail_msg: "Network normalization failed: {{ test_case.name }}"
   vars:
     expected_bridge: "{{ test_case.bridge | default('virbr-test') }}"
