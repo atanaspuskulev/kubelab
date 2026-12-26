@@ -1,0 +1,430 @@
+---
+network_test_cases:
+  - name: Missing network configuration
+    expected_success: false
+    expected_failed_task: Validate Kubelab mandatory network configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {}
+        })
+      }}
+
+  - name: Empty network configuration
+    expected_success: false
+    expected_failed_task: Validate Kubelab mandatory network configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'network': {}
+            })
+          )
+        })
+      }}
+
+  - name: Invalid network configuration type (as string)
+    expected_success: false
+    expected_failed_task: Validate Kubelab mandatory network configuration
+    config: >-
+      {{ 
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'network': 'invalid'
+            })
+          )
+        }, recursive=true)
+      }}
+
+  - name: Missing network mandatory properties
+    expected_success: false
+    expected_failed_task: Validate network mandatory properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'network': {
+                'name': 'kubelab',
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Invalid DHCP configuration type
+    expected_success: false
+    expected_failed_task: Validate network mandatory properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {
+              'dhcp': 'invalid'
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Invalid gateway IPv4 address
+    expected_success: false
+    expected_failed_task: Validate network IPv4 addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'gateway': '172.22.0.256'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: IPV6 gateway address
+    expected_success: false
+    expected_failed_task: Validate network IPv4 addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'gateway': '2001:db8::1'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Invalid DHCP start IPv4 address
+    expected_success: false
+    expected_failed_task: Validate usable network addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'dhcp': {'start': '172.22.0.0'}}
+          }
+        }, recursive=true)
+      }}
+
+  - name: DHCP end is broadcast address
+    expected_success: false
+    expected_failed_task: Validate usable network addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'dhcp': {'end': '172.22.0.255'}}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Valid single-address DHCP pool
+    expected_success: true
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {
+              'dhcp': {
+                'start': '172.22.0.100',
+                'end': '172.22.0.100'
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty network name
+    expected_success: false
+    expected_failed_task: Validate network properties types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'name': ''}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty bridge name
+    expected_success: false
+    expected_failed_task: Validate network properties types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': ''}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Prefix as a string
+    expected_success: false
+    expected_failed_task: Validate network properties types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'prefix': '24'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Unsupported network forwarding mode
+    expected_success: false
+    expected_failed_task: Validate network property constraints
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'mode': 'bridge'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Prefix below minimum
+    expected_success: false
+    expected_failed_task: Validate network property constraints
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'prefix': 0}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Prefix above maximum
+    expected_success: false
+    expected_failed_task: Validate network property constraints
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'prefix': 31}
+          }
+        }, recursive=true)
+      }}
+
+  - name: DHCP start is network address
+    expected_success: false
+    expected_failed_task: Validate usable network addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {
+              'dhcp': {'start': '172.22.0.0'}
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Reversed DHCP range
+    expected_success: false
+    expected_failed_task: Validate DHCP range ordering
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {
+              'dhcp': {
+                'start': '172.22.0.200',
+                'end': '172.22.0.100'
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Gateway inside DHCP range
+    expected_success: false
+    expected_failed_task: Validate DHCP range ordering
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'gateway': '172.22.0.150'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty virtual machines collection
+    expected_success: false
+    expected_failed_task: Validate virtual machines collection
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': []
+          }
+        }, recursive=true)
+      }}
+
+  - name: Invalid virtual machines collection type
+    expected_success: false
+    expected_failed_task: Validate virtual machines collection
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': 'invalid'
+          }
+        }, recursive=true)
+      }}
+
+  - name: VM IP address outside subnet
+    expected_success: false
+    expected_failed_task: Validate VM IPv4 addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'ip_addr': '172.23.0.10'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: VM IP address equals gateway
+    expected_success: false
+    expected_failed_task: Validate VM IPv4 addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'ip_addr': '172.22.0.1'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: VM IP address inside DHCP pool
+    expected_success: false
+    expected_failed_task: Validate VM addresses against DHCP range
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'ip_addr': '172.22.0.150'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Missing VM IP address
+    expected_success: false
+    expected_failed_task: Validate mandatory VM network properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              dict2items |
+              rejectattr('key', 'equalto', 'ip_addr') |
+              items2dict
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Malformed VM IPv4 address
+    expected_success: false
+    expected_failed_task: Validate mandatory VM network properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'ip_addr': '172.22.0.256'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Invalid VM MAC address
+    expected_success: false
+    expected_failed_task: Validate VM MAC addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'mac_addr': '52:54:00:00:00:ZZ'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Multicast VM MAC address
+    expected_success: false
+    expected_failed_task: Validate VM MAC addresses
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({'mac_addr': '53:54:00:00:00:01'})
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Duplicate VM name
+    expected_success: false
+    expected_failed_task: Validate unique VM properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({
+                'name': valid_config.virtualization.virtual_machines[1].name
+              })
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Duplicate VM IP address
+    expected_success: false
+    expected_failed_task: Validate unique VM properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({
+                'ip_addr': valid_config.virtualization.virtual_machines[1].ip_addr
+              })
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}
+
+  - name: Duplicate VM MAC address
+    expected_success: false
+    expected_failed_task: Validate unique VM properties
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'virtual_machines': [
+              valid_config.virtualization.virtual_machines[0] |
+              combine({
+                'mac_addr': valid_config.virtualization.virtual_machines[1].mac_addr
+              })
+            ] + valid_config.virtualization.virtual_machines[1:]
+          }
+        }, recursive=true)
+      }}

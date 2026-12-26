@@ -1,0 +1,53 @@
+---
+linux_distribution_test_cases:
+  - name: OS definition as a string
+    expected_success: false
+    expected_failed_task: Validate OS definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux: "Ubuntu"
+      virtualization: {}
+
+  - name: Invalid distribution (as string)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu: "invalid"
+      virtualization: {}
+
+  - name: Numeric min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: 22.10
+      virtualization: {}
+
+  - name: Empty min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: ""
+      virtualization: {}
+
+  - name: White-space min_version (of a distro)
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: "    "
+      virtualization: {}

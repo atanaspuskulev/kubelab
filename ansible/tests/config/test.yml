@@ -6,11 +6,20 @@
 
   vars_files:
     - cases.yml
+    - linux_distributions_cases.yml
+    - platform_and_os_cases.yml
+    - network_cases.yml
 
   tasks:
     - name: Execute configuration test cases
       ansible.builtin.include_tasks: tasks/run_case.yml
-      loop: "{{ config_test_cases }}"
+      loop: >- 
+        {{ 
+          config_test_cases +
+          linux_distribution_test_cases +
+          platform_os_test_cases +
+          network_test_cases
+        }}
       loop_control:
         loop_var: test_case
         label: "{{ test_case.name }}"

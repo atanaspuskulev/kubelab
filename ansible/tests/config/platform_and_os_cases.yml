@@ -1,0 +1,44 @@
+---
+platform_os_test_cases:
+  - name: Empty supported platforms
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible:
+        supported_platforms: {}
+      virtualization: {}
+
+  - name: Missing distribution minimum version
+    expected_success: false
+    expected_failed_task: Validate Distributions definitions
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu: {}
+      virtualization: {}
+
+  - name: Missing virtualization definition
+    expected_success: false
+    expected_failed_task: Validate mandatory configuration settings
+    config:
+      ansible:
+        supported_platforms:
+          Linux:
+            Ubuntu:
+              min_version: "24.04"
+
+  - name: Missing supported_platform definition
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible: {}
+      virtualization: {}
+
+  - name: Wrong supported_platforms definition
+    expected_success: false
+    expected_failed_task: Validate supported platforms configuration
+    config:
+      ansible:
+        supported_platforms: ["Linux", "Windows", "MacOS"]
+      virtualization: {}

@@ -88,6 +88,35 @@
       loop_control:
         label: "{{ item.key }}"
 
+    - name: Validate usable network addresses
+      ansible.builtin.assert:
+        that:
+          - item.value != klab_network_addr
+          - item.value != klab_broadcast_addr
+        fail_msg: >-
+          Address '{{ item.value }}' for '{{ item.key }}'
+          is a reserved network or broadcast address.
+      loop:
+        - { key: "gateway", value: "{{ klab_network.gateway }}" }
+        - { key: "dhcp_start", value: "{{ klab_network.dhcp.start }}" }
+        - { key: "dhcp_end", value: "{{ klab_network.dhcp.end }}" }
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Validate DHCP range ordering
+      ansible.builtin.assert:
+        that:
+          - dhcp_start <= dhcp_end
+          - gateway < dhcp_start or gateway > dhcp_end
+        fail_msg: >-
+          Invalid DHCP range: the start address must not exceed
+          the end address, and the gateway must be outside
+          the dynamic DHCP range.
+      vars:
+        dhcp_start: "{{ klab_network.dhcp.start | ansible.utils.ipaddr('int') }}"
+        dhcp_end: "{{ klab_network.dhcp.end | ansible.utils.ipaddr('int') }}"
+        gateway: "{{ klab_network.gateway | ansible.utils.ipaddr('int') }}"
+
     - name: Validate virtual machines collection
       ansible.builtin.assert:
         that:
