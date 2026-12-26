@@ -1,0 +1,52 @@
+---
+- name: Discover existing libvirt networks
+  ansible.builtin.command:
+    cmd: virsh -c qemu:///system net-list --all --name
+  register: libvirt_networks
+  changed_when: false
+  become: true
+
+- name: Discover libvirt network definitions
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - net-dumpxml
+      - "{{ item }}"
+  loop: "{{ libvirt_networks.stdout_lines | reject('equalto', '') | list }}"
+  loop_control:
+    label: "{{ item }}"
+  register: libvirt_network_definitions
+  changed_when: false
+  become: true
+
+- name: Discover host network interface
+  ansible.builtin.command:
+    cmd: ip -j addr show
+  register: host_interfaces
+  changed_when: false
+
+- name: Discover host IPv4 routing table
+  ansible.builtin.command:
+    cmd: ip -j -4 route show table all
+  register: host_routes
+  changed_when: false
+
+- name: Parse libvirt network definitions
+  ansible.builtin.set_fact:
+    parsed_libvirt_networks: >-
+      {{
+        libvirt_network_definitions.results 
+        | map(attribute='stdout') 
+        | map('ansible.utils.from_xml') 
+        | list 
+      }}
+
+- name: Normalize discovered libvirt networks
+  ansible.builtin.import_tasks: normalize_networks.yml
+
+- name: Parse host network infrastructure
+  ansible.builtin.set_fact:
+    discovered_host_interfaces: "{{ host_interfaces.stdout | from_json }}"
+    discovered_host_routes: "{{ host_routes.stdout | from_json }}"

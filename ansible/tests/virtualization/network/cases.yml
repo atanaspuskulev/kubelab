@@ -1,0 +1,53 @@
+---
+network_normalization_test_cases:
+  - name: Single IPv4 with netmask
+    ip:
+      "@address": "192.168.122.1"
+      "@netmask": "255.255.255.0"
+    expected_subnets:
+      - "192.168.122.0/24"
+
+  - name: Single IPv4 with prefix
+    ip:
+      "@address": "192.168.122.1"
+      "@prefix": "24"
+    expected_subnets:
+      - "192.168.122.0/24"
+
+  - name: Multiple IPv4 definitions
+    ip:
+      - "@address": "192.168.122.1"
+        "@netmask": "255.255.255.0"
+      - "@address": "10.20.0.1"
+        "@prefix": "24"
+    expected_subnets:
+      - "192.168.122.0/24"
+      - "10.20.0.0/24"
+
+  - name: Mixed IPv4 and IPv6 definitions
+    ip:
+      - "@address": "192.168.122.1"
+        "@prefix": "24"
+      - "@family": "ipv6"
+        "@address": "fd00:1234::1"
+        "@prefix": "64"
+    expected_subnets:
+      - "192.168.122.0/24"
+
+  - name: IPv6 only network
+    ip:
+      - "@family": "ipv6"
+        "@address": "fd00:1234::1"
+        "@prefix": "64"
+    expected_subnets: []
+
+  - name: Network without IP definitions
+    expected_subnets: []
+
+  - name: Network without bridge
+    bridge: null
+    ip:
+      - "@address": "192.168.122.1"
+        "@prefix": "24"
+    expected_subnets:
+      - "192.168.122.0/24"

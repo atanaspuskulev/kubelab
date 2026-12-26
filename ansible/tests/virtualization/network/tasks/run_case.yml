@@ -1,0 +1,36 @@
+---
+- name: Prepare parsed network definitions
+  ansible.builtin.set_fact:
+    parsed_libvirt_networks:
+      - network: >-
+          {{
+            {
+              'name': 'test-network',
+              'uuid': '765d9c41-6edd-4618-80da-1105dd90858f'
+            } |
+            combine(
+              {'bridge': {'@name': 'virbr-test'}}
+              if test_case.bridge is not defined
+              else {}
+            ) |
+            combine(
+              {'ip': test_case.ip}
+              if test_case.ip is defined
+              else {}
+            )
+          }}
+
+- name: Execute network normalization
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/normalize_networks.yml"
+
+- name: Validate normalized network
+  ansible.builtin.assert:
+    that:
+      - discovered_libvirt_networks | length == 1
+      - discovered_libvirt_networks[0].name == 'test-network'
+      - discovered_libvirt_networks[0].uuid == '765d9c41-6edd-4618-80da-1105dd90858f'
+      - discovered_libvirt_networks[0].bridge == expected_bridge
+      - discovered_libvirt_networks[0].subnets == test_case.expected_subnets
+    fail_msg: "Network normalization failed: {{ test_case.name }}"
+  vars:
+    expected_bridge: "{{ test_case.bridge | default('virbr-test') }}"

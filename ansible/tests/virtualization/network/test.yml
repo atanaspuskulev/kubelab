@@ -1,0 +1,15 @@
+---
+- name: Test libvirt network normalization
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - cases.yml
+
+  tasks:
+    - name: Execute network normalization test cases
+      ansible.builtin.include_tasks: tasks/run_case.yml
+      loop: "{{ network_normalization_test_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"

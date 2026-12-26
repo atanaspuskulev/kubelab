@@ -73,3 +73,6 @@
         dest: "{{ kubelab_state_file }}"
         mode: '0600'
       become: false
+
+- name: Discover existing network infrastructure
+  ansible.builtin.include_tasks: network_discovery.yml

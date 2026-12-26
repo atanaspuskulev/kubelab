@@ -1,0 +1,38 @@
+---
+- name: Initialize discovered libvirt networks
+  ansible.builtin.set_fact:
+    discovered_libvirt_networks: []
+
+- name: Normalize libvirt network definitions
+  ansible.builtin.set_fact:
+    discovered_libvirt_networks: >-
+      {{
+        discovered_libvirt_networks + [{
+          'name': item.network.name,
+          'uuid': item.network.uuid,
+          'bridge': (item.network.bridge | default({}, true)).get('@name', none),
+          'subnets': ipv4_subnets | from_yaml
+        }]
+      }}
+  vars:
+    ip_definitions: >-
+      {{
+        [item.network.ip]
+        if item.network.ip is defined and item.network.ip is mapping
+        else (item.network.ip | default([], true))
+      }}
+    ipv4_subnets: >-
+      {% set subnets = [] %}
+      {% for ip in ip_definitions %}
+        {% if ip.get('@family', 'ipv4') == 'ipv4' %}
+          {% set subnet = (
+            ip['@address'] ~ '/' ~
+            (ip['@prefix'] if '@prefix' in ip else ip['@netmask'])
+          ) | ansible.utils.ipv4('network/prefix') %}
+          {% set _ = subnets.append(subnet) %}
+        {% endif %}
+      {% endfor %}
+      {{ subnets | to_json }}
+  loop: "{{ parsed_libvirt_networks }}"
+  loop_control:
+    label: "{{ item.network.name }}"
