@@ -1,0 +1,18 @@
+---
+- name: Prepare desired DHCP configuration
+  ansible.builtin.set_fact:
+    desired_dhcp_ranges:
+      - start: "{{ kubelab.virtualization.network.dhcp.start }}"
+        end: "{{ kubelab.virtualization.network.dhcp.end }}"
+    desired_dhcp_hosts: "{{ dhcp_hosts | from_yaml }}"
+  vars:
+    dhcp_hosts: >-
+      {% set hosts = [] %}
+      {% for vm in kubelab.virtualization.virtual_machines %}
+        {% set _ = hosts.append({
+          'name': vm.name,
+          'mac': vm.mac_addr | lower,
+          'ip': vm.ip_addr
+        }) %}
+      {% endfor %}
+      {{ hosts | to_json }}

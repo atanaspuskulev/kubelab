@@ -1,0 +1,16 @@
+---
+- name: Validate existing Kubelab network structure
+  ansible.builtin.assert:
+    that:
+      - item.mode == kubelab.virtualization.network.mode
+      - item.bridge == kubelab.virtualization.network.bridge
+      - item.ip_definitions | length == 1
+      - item.ip_definitions[0].get('@family', 'ipv4') == 'ipv4'
+      - item.ip_definitions[0]['@address'] == kubelab.virtualization.network.gateway
+      - item.subnets == [kubelab_subnet]
+    fail_msg: >-
+      Network '{{ item.name }}' has structural configuration drift.
+      Automatic structural reconfiguration is not supported.
+  loop: "{{ existing_kubelab_networks }}"
+  loop_control:
+    label: "{{ item.name }}"

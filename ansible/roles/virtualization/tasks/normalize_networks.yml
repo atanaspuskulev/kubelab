@@ -11,7 +11,11 @@
           'name': item.network.name,
           'uuid': item.network.uuid,
           'bridge': (item.network.bridge | default({}, true)).get('@name', none),
+          'mode': (item.network.forward | default({}, true)).get('@mode', 'isolated'),
+          'ip_definitions': ip_definitions,
           'subnets': ipv4_subnets | from_yaml,
+          'dhcp_ranges': dhcp_ranges | from_yaml,
+          'dhcp_hosts': dhcp_hosts | from_yaml,
           'metadata': item.network.metadata | default({}, true),
           'managed_by_kubelab': (
             ownership_metadata.get('@xmlns:klab') == 'urn:kubelab:ownership'
@@ -46,6 +50,38 @@
           .get('klab:ownership', {}) | default({}, true)
         )
       }}
+    dhcp_ranges: >-
+      {% set ranges = [] %}
+      {% for ip in ip_definitions %}
+        {% if ip.get('@family', 'ipv4') == 'ipv4' %}
+          {% set dhcp = ip.get('dhcp', {}) | default({}, true) %}
+          {% set entries = dhcp.get('range', []) %}
+          {% for entry in ([entries] if entries is mapping else entries | default([], true)) %}
+            {% set _ = ranges.append({
+              'start': entry['@start'],
+              'end': entry['@end']
+            }) %}
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+      {{ ranges | to_json }}
+
+    dhcp_hosts: >-
+      {% set hosts = [] %}
+      {% for ip in ip_definitions %}
+        {% if ip.get('@family', 'ipv4') == 'ipv4' %}
+          {% set dhcp = ip.get('dhcp', {}) | default({}, true) %}
+          {% set entries = dhcp.get('host', []) %}
+          {% for entry in ([entries] if entries is mapping else entries | default([], true)) %}
+            {% set _ = hosts.append({
+              'name': entry.get('@name'),
+              'mac': entry.get('@mac'),
+              'ip': entry.get('@ip')
+            }) %}
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+      {{ hosts | to_json }}
   loop: "{{ parsed_libvirt_networks }}"
   loop_control:
     label: "{{ item.network.name }}"

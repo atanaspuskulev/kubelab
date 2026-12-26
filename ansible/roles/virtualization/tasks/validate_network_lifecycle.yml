@@ -1,0 +1,11 @@
+---
+- name: Validate existing Kubelab network persistence
+  ansible.builtin.assert:
+    that:
+      - item.name in libvirt_network_states.persistent
+    fail_msg: >-
+      Network '{{ item.name }}' is transient.
+      Kubelab requires a persistent network definition.
+  loop: "{{ existing_kubelab_networks }}"
+  loop_control:
+    label: "{{ item.name }}"
