@@ -1,0 +1,25 @@
+---
+- name: Identify existing kubelab network
+  ansible.builtin.set_fact:
+    existing_kubelab_networks: >-
+      {{
+        discovered_libvirt_networks
+        | selectattr('name', 'equalto', kubelab.virtualization.network.name)
+        | list
+      }}
+
+- name: Validate existing network ownership
+  ansible.builtin.assert:
+    that:
+      - item.managed_by_kubelab
+      - >-
+        item.name not in owned_networks or
+        owned_networks[item.name].uuid == item.uuid
+    fail_msg: >-
+      Network '{{ item.name }}' already exists but its
+      Kubelab ownership cannot be verified.
+  vars:
+    owned_networks: "{{ kubelab_state.resources.networks | default({}) }}"
+  loop: "{{ existing_kubelab_networks }}"
+  loop_control:
+    label: "{{ item.name }}"

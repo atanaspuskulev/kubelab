@@ -1,0 +1,58 @@
+---
+network_ownership_test_cases:
+  - name: No existing networks
+    networks: []
+    owned_networks: {}
+    expected_success: true
+
+  - name: Only unrelated networks exist
+    networks:
+      - name: default
+        uuid: uuid-default
+        managed_by_kubelab: false
+    owned_networks: {}
+    expected_success: true
+
+  - name: Owned network with matching UUID
+    networks:
+      - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': true}
+    owned_networks:
+      kubelab:
+        uuid: uuid-kubelab
+    expected_success: true
+
+  - name: Owned network with missing state record
+    networks:
+      - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': true}
+    owned_networks: {}
+    owned_networks: {}
+    expected_success: true
+
+  - name: Owned network with different UUID
+    networks:
+      - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': true}
+    owned_networks:
+      kubelab:
+        uuid: uuid-other
+    expected_success: false
+
+  - name: Unmanaged network with matching name
+    networks:
+      - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': false}
+    owned_networks: {}
+    expected_success: false
+
+  - name: Unmanaged network with matching state UUID
+    networks:
+      - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': false}
+    owned_networks:
+      kubelab:
+        uuid: uuid-kubelab
+    expected_success: false
+
+  - name: State record exists but actual network is missing
+    networks: []
+    owned_networks:
+      kubelab:
+        uuid: uuid-kubelab
+    expected_success: true

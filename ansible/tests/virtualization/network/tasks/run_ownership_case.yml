@@ -1,0 +1,51 @@
+---
+- name: Prepare network ownership test data
+  ansible.builtin.set_fact:
+    discovered_libvirt_networks: "{{ test_case.networks }}"
+    kubelab_state:
+      resources:
+        networks: "{{ test_case.owned_networks }}"
+    kubelab:
+      virtualization:
+        network:
+          name: kubelab
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Execute network ownership validation
+  block:
+    - name: Include network ownership validation
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/validate_network_ownership.yml"
+
+  rescue:
+    - name: Record ownership validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+
+- name: Validate ownership test result
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected ownership validation result:
+      {{ test_case.name }}
+
+- name: Validate expected ownership failure
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == 'Validate existing network ownership'
+      - ansible_failed_result.results is defined
+      - >-
+        ansible_failed_result.results
+        | selectattr('failed', 'defined')
+        | selectattr('failed', 'equalto', true)
+        | selectattr('assertion', 'defined')
+        | selectattr('evaluated_to', 'defined')
+        | selectattr('evaluated_to', 'equalto', false)
+        | list
+        | length > 0
+    fail_msg: >-
+      Unexpected ownership validation failure:
+      {{ test_case.name }}
+  when: not test_case.expected_success
