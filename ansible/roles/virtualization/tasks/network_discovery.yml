@@ -54,6 +54,5 @@
 - name: Validate discovered network ownership
   ansible.builtin.import_tasks: validate_network_ownership.yml
 
-- name: Display normalized libvirt networks
-  ansible.builtin.debug:
-    var: discovered_libvirt_networks
+- name: Validate discovered network bridge
+  ansible.builtin.import_tasks: validate_network_bridge.yml

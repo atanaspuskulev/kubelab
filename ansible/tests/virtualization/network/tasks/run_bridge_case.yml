@@ -1,0 +1,49 @@
+---
+- name: Prepare bridge validation test data
+  ansible.builtin.set_fact:
+    discovered_libvirt_networks: "{{ test_case.networks }}"
+    discovered_host_interfaces: "{{ test_case.interfaces }}"
+    existing_kubelab_networks: >-
+      {{
+        test_case.networks
+        | selectattr('name', 'equalto', 'kubelab')
+        | list
+      }}
+    kubelab:
+      virtualization:
+        network:
+          name: kubelab
+          bridge: virbr-kubelab
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Execute bridge validation
+  block:
+    - name: Include network bridge validation
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/validate_network_bridge.yml"
+
+  rescue:
+    - name: Record bridge validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+
+- name: Validate bridge test result
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected bridge validation result:
+      {{ test_case.name }}
+
+- name: Validate expected bridge failure
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+      - ansible_failed_result.assertion is defined
+      - ansible_failed_result.evaluated_to is defined
+      - not ansible_failed_result.evaluated_to
+    fail_msg: >-
+      Unexpected bridge validation failure:
+      {{ test_case.name }}
+  when: not test_case.expected_success

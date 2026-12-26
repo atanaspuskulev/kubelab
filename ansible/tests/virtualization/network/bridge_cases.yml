@@ -1,0 +1,57 @@
+---
+network_bridge_test_cases:
+  - name: No existing networks or interfaces
+    networks: []
+    interfaces: []
+    expected_success: true
+
+  - name: Unrelated network and interface
+    networks:
+      - { "name": "default", "bridge": "virbr0" }
+    interfaces:
+      - { "ifname": "virbr0" }
+    expected_success: true
+
+  - name: Bridge reserved by another libvirt network
+    networks:
+      - { "name": "external-network", "bridge": "virbr-kubelab" }
+    interfaces: []
+    expected_success: false
+    expected_failed_task: Validate libvirt bridge availability
+
+  - name: Bridge occupied by an external host interface
+    networks: []
+    interfaces:
+      - { "ifname": "virbr-kubelab" }
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Existing owned Kubelab network without active bridge
+    networks:
+      - { "name": "kubelab", "bridge": "virbr-kubelab" }
+    interfaces: []
+    expected_success: true
+
+  - name: Existing owned Kubelab network with active bridge
+    networks:
+      - { "name": "kubelab", "bridge": "virbr-kubelab" }
+    interfaces:
+      - { "ifname": "virbr-kubelab" }
+    expected_success: true
+
+  - name: Owned network with different bridge and occupied desired interface
+    networks:
+      - { "name": "kubelab", "bridge": "virbr-old" }
+    interfaces:
+      - { "ifname": "virbr-kubelab" }
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Owned network and another network sharing desired bridge
+    networks:
+      - { "name": "kubelab", "bridge": "virbr-kubelab" }
+      - { "name": "external-network", "bridge": "virbr-kubelab" }
+    interfaces:
+      - { "ifname": "virbr-kubelab" }
+    expected_success: false
+    expected_failed_task: Validate libvirt bridge availability

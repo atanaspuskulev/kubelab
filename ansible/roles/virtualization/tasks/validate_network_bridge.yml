@@ -1,0 +1,42 @@
+---
+- name: Identify conflicting libvirt bridges
+  ansible.builtin.set_fact:
+    conflicting_libvirt_bridges: >-
+      {{
+        discovered_libvirt_networks
+        | rejectattr('name', 'equalto', kubelab.virtualization.network.name)
+        | selectattr('bridge', 'equalto', kubelab.virtualization.network.bridge)
+        | list
+      }}
+
+- name: Validate libvirt bridge availability
+  ansible.builtin.assert:
+    that:
+      - conflicting_libvirt_bridges | length == 0
+    fail_msg: >-
+      Bridge '{{ kubelab.virtualization.network.bridge }}'
+      is already assigned to another libvirt network.
+
+- name: Identify existing host bridge interface
+  ansible.builtin.set_fact:
+    existing_bridge_interfaces: >-
+      {{
+        discovered_host_interfaces
+        | selectattr('ifname', 'equalto', kubelab.virtualization.network.bridge)
+        | list
+      }}
+
+- name: Validate host bridge availability
+  ansible.builtin.assert:
+    that:
+      - >-
+        existing_bridge_interfaces | length == 0 or
+        (
+          existing_kubelab_networks
+          | selectattr('bridge', 'equalto', kubelab.virtualization.network.bridge)
+          | list
+          | length > 0
+        )
+    fail_msg: >-
+      Interface '{{ kubelab.virtualization.network.bridge }}'
+      already exists and cannot be associated with the Kubelab network.
