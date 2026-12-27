@@ -16,6 +16,9 @@
           bridge: virbr-kubelab
     validation_success: true
     validation_failed_task: ""
+    libvirt_network_states:
+      active: "{{ test_case.active_networks | default([]) }}"
+    verified_kubelab_bridge: null
 
 - name: Execute bridge validation
   block:
@@ -49,3 +52,11 @@
       Unexpected bridge validation failure:
       {{ test_case.name }}
   when: not test_case.expected_success
+
+- name: Validate verified Kubelab bridge result
+  ansible.builtin.assert:
+    that:
+      - verified_kubelab_bridge == (test_case.expected_verified_bridge | default(none))
+    fail_msg: >-
+      Unexpected verified bridge association:
+      {{ test_case.name }}

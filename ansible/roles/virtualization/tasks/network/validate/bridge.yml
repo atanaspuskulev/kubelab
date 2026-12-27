@@ -40,3 +40,46 @@
     fail_msg: >-
       Interface '{{ kubelab.virtualization.network.bridge }}'
       already exists and cannot be associated with the Kubelab network.
+
+- name: Identify active Kubelab network
+  ansible.builtin.set_fact:
+    active_kubelab_networks: >-
+      {{
+        existing_kubelab_networks
+        | selectattr('name', 'in', libvirt_network_states.active)
+        | list 
+      }}
+
+- name: Verify Kubelab bridge association
+  ansible.builtin.set_fact:
+    verified_kubelab_bridge: >-
+      {{
+        network.bridge
+        if(
+          active_kubelab_networks | length == 1
+          and existing_bridge_interfaces | length == 1
+          and network.bridge == interface.ifname
+          and network.bridge_mac | default('', true) | length > 0
+          and interface.address | default('', true) | length > 0
+          and network.bridge_mac | lower == interface.address | lower
+          and interface.get('linkinfo', {}).get('info_kind') == 'bridge'
+        )
+        else none
+      }}
+  vars:
+    network: "{{ active_kubelab_networks | first | default({}) }}"
+    interface: "{{ existing_bridge_interfaces | first | default({}) }}"
+
+- name: Validate host bridge availability
+  ansible.builtin.assert:
+    that:
+      - >-
+        (
+          active_kubelab_networks | length == 0
+          and existing_bridge_interfaces | length == 0
+        )
+        or verified_kubelab_bridge == kubelab.virtualization.network.bridge
+    fail_msg: >-
+      Interface '{{ kubelab.virtualization.network.bridge }}'
+      cannot be safely associated with the Kubelab network,
+      or the expected active bridge is missing.

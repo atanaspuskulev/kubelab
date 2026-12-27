@@ -26,18 +26,26 @@ network_bridge_test_cases:
     expected_success: false
     expected_failed_task: Validate host bridge availability
 
-  - name: Existing owned Kubelab network without active bridge
+  - name: Existing owned inactive Kubelab network without host bridge
     networks:
       - { "name": "kubelab", "bridge": "virbr-kubelab" }
     interfaces: []
     expected_success: true
 
-  - name: Existing owned Kubelab network with active bridge
+  - name: Existing owned Kubelab network with verified active bridge
     networks:
-      - { "name": "kubelab", "bridge": "virbr-kubelab" }
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:00:00:01"
+    active_networks:
+      - kubelab
     interfaces:
-      - { "ifname": "virbr-kubelab" }
+      - ifname: virbr-kubelab
+        address: "52:54:00:00:00:01"
+        linkinfo:
+          info_kind: bridge
     expected_success: true
+    expected_verified_bridge: virbr-kubelab
 
   - name: Owned network with different bridge and occupied desired interface
     networks:
@@ -55,3 +63,95 @@ network_bridge_test_cases:
       - { "ifname": "virbr-kubelab" }
     expected_success: false
     expected_failed_task: Validate libvirt bridge availability
+
+  - name: Inactive owned network with matching external bridge
+    networks:
+      - {'name': 'kubelab', 'bridge': 'virbr-kubelab', 'bridge_mac': "52:54:00:00:00:01"}
+    interfaces:
+      - {'ifname': 'virbr-kubelab', 'address': "52:54:00:00:00:01", 'linkinfo': {'info_kind': 'bridge' }}
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with different bridge MAC
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:00:00:01"
+    active_networks:
+      - kubelab
+    interfaces:
+      - ifname: virbr-kubelab
+        address: "52:54:00:00:00:02"
+        linkinfo:
+          info_kind: bridge
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with incorrect interface type
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:00:00:01"
+    active_networks:
+      - kubelab
+    interfaces:
+      - ifname: virbr-kubelab
+        address: "52:54:00:00:00:01"
+        linkinfo:
+          info_kind: dummy
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with missing libvirt bridge MAC
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+    active_networks:
+      - kubelab
+    interfaces:
+      - ifname: virbr-kubelab
+        address: "52:54:00:00:00:01"
+        linkinfo:
+          info_kind: bridge
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with missing host interface MAC
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:00:00:01"
+    active_networks:
+      - kubelab
+    interfaces:
+      - ifname: virbr-kubelab
+        linkinfo:
+          info_kind: bridge
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with missing host bridge
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:00:00:01"
+    active_networks:
+      - kubelab
+    interfaces: []
+    expected_success: false
+    expected_failed_task: Validate host bridge availability
+
+  - name: Active owned network with case-insensitive MAC match
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        bridge_mac: "52:54:00:AB:CD:01"
+    active_networks:
+      - kubelab
+    interfaces:
+      - ifname: virbr-kubelab
+        address: "52:54:00:ab:cd:01"
+        linkinfo:
+          info_kind: bridge
+    expected_success: true
+    expected_verified_bridge: virbr-kubelab
