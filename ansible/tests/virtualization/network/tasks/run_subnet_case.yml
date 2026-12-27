@@ -23,7 +23,7 @@
 - name: Execute subnet validation
   block:
     - name: Include network subnet validation
-      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/validate_network_subnets.yml"
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/validate/subnets.yml"
 
   rescue:
     - name: Record subnet validation failure

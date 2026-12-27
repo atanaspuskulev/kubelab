@@ -25,7 +25,6 @@ network_ownership_test_cases:
     networks:
       - {'name': 'kubelab', 'uuid': 'uuid-kubelab', 'managed_by_kubelab': true}
     owned_networks: {}
-    owned_networks: {}
     expected_success: true
 
   - name: Owned network with different UUID

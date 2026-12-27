@@ -20,7 +20,9 @@
 - name: Execute bridge validation
   block:
     - name: Include network bridge validation
-      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/validate_network_bridge.yml"
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/validate/bridge.yml"
+      vars:
+        networks_to_validate: "{{ discovered_libvirt_networks }}"
 
   rescue:
     - name: Record bridge validation failure

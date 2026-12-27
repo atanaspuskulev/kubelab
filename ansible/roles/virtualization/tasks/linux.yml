@@ -75,7 +75,7 @@
       become: false
 
 - name: Discover existing network infrastructure
-  ansible.builtin.include_tasks: network_discovery.yml
+  ansible.builtin.include_tasks: network/discovery.yml
 
 - name: Prepare desired network configuration
-  ansible.builtin.include_tasks: prepare_network_configuration.yml
+  ansible.builtin.include_tasks: network/configuration_prepare.yml

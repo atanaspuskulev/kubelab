@@ -1,4 +1,6 @@
 ---
+# Libvirt network discovery
+
 - name: Discover existing libvirt networks
   ansible.builtin.command:
     cmd: virsh -c qemu:///system net-list --all --name
@@ -10,9 +12,9 @@
   ansible.builtin.command:
     cmd: "virsh -c qemu:///system net-list {{ item.options }} --name"
   loop:
-    - {'state': 'active', 'options': ''}
-    - {'state': 'persistent', 'options': '--all --persistent'}
-    - {'state': 'autostart', 'options': '--all --autostart'}
+    - { "state": "active", "options": "" }
+    - { "state": "persistent", "options": "--all --persistent" }
+    - { "state": "autostart", "options": "--all --autostart" }
   loop_control:
     label: "{{ item.state }}"
   register: libvirt_network_lifecycle
@@ -64,26 +66,16 @@
   changed_when: false
   become: true
 
-- name: Discover host network interface
-  ansible.builtin.command:
-    cmd: ip -j addr show
-  register: host_interfaces
-  changed_when: false
-
-- name: Discover host IPv4 routing table
-  ansible.builtin.command:
-    cmd: ip -j -4 route show table all
-  register: host_routes
-  changed_when: false
+# Libvirt network normalization
 
 - name: Parse libvirt network definitions
   ansible.builtin.set_fact:
     parsed_libvirt_networks: >-
       {{
-        libvirt_network_definitions.results 
-        | map(attribute='stdout') 
-        | map('ansible.utils.from_xml') 
-        | list 
+        libvirt_network_definitions.results
+        | map(attribute='stdout')
+        | map('ansible.utils.from_xml')
+        | list
       }}
 
 - name: Parse persistent libvirt network definitions
@@ -97,58 +89,87 @@
       }}
 
 - name: Normalize persistent libvirt networks
-  ansible.builtin.import_tasks: normalize_networks.yml
+  ansible.builtin.import_tasks: normalize.yml
   vars:
-    parsed_libvirt_networks: "{{ parsed_libvirt_persistent_networks }}"
+    networks_to_normalize: "{{ parsed_libvirt_persistent_networks }}"
 
 - name: Store normalized persistent libvirt networks
   ansible.builtin.set_fact:
     discovered_libvirt_persistent_networks: "{{ discovered_libvirt_networks }}"
 
 - name: Normalize discovered libvirt networks
-  ansible.builtin.import_tasks: normalize_networks.yml
+  ansible.builtin.import_tasks: normalize.yml
+  vars:
+    networks_to_normalize: "{{ parsed_libvirt_networks }}"
+
+# Host network discovery
+
+- name: Discover host network interface
+  ansible.builtin.command:
+    cmd: ip -j -d addr show
+  register: host_interfaces
+  changed_when: false
+
+- name: Discover host IPv4 routing table
+  ansible.builtin.command:
+    cmd: ip -j -4 route show table all
+  register: host_routes
+  changed_when: false
 
 - name: Parse host network infrastructure
   ansible.builtin.set_fact:
     discovered_host_interfaces: "{{ host_interfaces.stdout | from_json }}"
     discovered_host_routes: "{{ host_routes.stdout | from_json }}"
 
+# Network ownership validation
+
 - name: Validate persistent network ownership
-  ansible.builtin.import_tasks: validate_network_ownership.yml
+  ansible.builtin.import_tasks: network/validate/ownership.yml
   vars:
-    discovered_libvirt_networks: "{{ discovered_libvirt_persistent_networks }}"
+    networks_to_validate: "{{ discovered_libvirt_persistent_networks }}"
 
-- name: Validate persistent network bridge availability
-  ansible.builtin.import_tasks: validate_network_bridge.yml
-  vars:
-    discovered_libvirt_networks: "{{ discovered_libvirt_persistent_networks }}"
-
-- name: Validate persistent network subnet availability
-  ansible.builtin.import_tasks: validate_network_subnets.yml
-  vars:
-    discovered_libvirt_networks: "{{ discovered_libvirt_persistent_networks }}"
+- name: Store validated persistent Kubelab networks
+  ansible.builtin.set_fact:
+    existing_kubelab_persistent_networks: "{{ existing_kubelab_networks }}"
 
 - name: Validate discovered network ownership
-  ansible.builtin.import_tasks: validate_network_ownership.yml
+  ansible.builtin.import_tasks: network/validate/ownership.yml
+  vars:
+    networks_to_validate: "{{ discovered_libvirt_networks }}"
+
+# Network bridge validation
+
+- name: Validate persistent network bridge availability
+  ansible.builtin.import_tasks: network/validate/bridge.yml
+  vars:
+    networks_to_validate: "{{ discovered_libvirt_persistent_networks }}"
 
 - name: Validate discovered network bridge
-  ansible.builtin.import_tasks: validate_network_bridge.yml
+  ansible.builtin.import_tasks: network/validate/bridge.yml
+  vars:
+    networks_to_validate: "{{ discovered_libvirt_networks }}"
+
+# Network subnet validation
+
+- name: Validate persistent network subnet availability
+  ansible.builtin.import_tasks: network/validate/subnets.yml
+  vars:
+    discovered_libvirt_networks: "{{ discovered_libvirt_persistent_networks }}"
 
 - name: Validate network subnet availability
-  ansible.builtin.import_tasks: validate_network_subnets.yml
+  ansible.builtin.import_tasks: network/validate/subnets.yml
+
+# Network lifecycle validation
 
 - name: Validate network lifecycle compatibility
-  ansible.builtin.import_tasks: validate_network_lifecycle.yml
+  ansible.builtin.import_tasks: network/validate/lifecycle.yml
+
+# Network configuration validation
 
 - name: Validate current network configuration
-  ansible.builtin.import_tasks: validate_network_configuration.yml
+  ansible.builtin.import_tasks: network/validate/configuration.yml
 
 - name: Validate persistent network configuration
-  ansible.builtin.import_tasks: validate_network_configuration.yml
+  ansible.builtin.import_tasks: network/validate/configuration.yml
   vars:
-    existing_kubelab_networks: >-
-      {{
-        discovered_libvirt_persistent_networks
-        | selectattr('name', 'equalto', kubelab.virtualization.network.name)
-        | list 
-      }}
+    existing_kubelab_networks: "{{ existing_kubelab_persistent_networks }}"

@@ -3,7 +3,7 @@
   ansible.builtin.set_fact:
     existing_kubelab_networks: >-
       {{
-        discovered_libvirt_networks
+        networks_to_validate
         | selectattr('name', 'equalto', kubelab.virtualization.network.name)
         | list
       }}

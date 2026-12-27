@@ -3,7 +3,7 @@
   ansible.builtin.set_fact:
     conflicting_libvirt_bridges: >-
       {{
-        discovered_libvirt_networks
+        networks_to_validate
         | rejectattr('name', 'equalto', kubelab.virtualization.network.name)
         | selectattr('bridge', 'equalto', kubelab.virtualization.network.bridge)
         | list

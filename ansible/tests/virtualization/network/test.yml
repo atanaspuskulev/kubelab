@@ -17,6 +17,63 @@
         loop_var: test_case
         label: "{{ test_case.name }}"
 
+    - name: Test network normalization dataset isolation
+      block:
+        - name: Prepare current and persistent network fixtures
+          ansible.builtin.set_fact:
+            parsed_libvirt_networks:
+              - network:
+                  name: test-network
+                  uuid: 765d9c41-6edd-4618-80da-1105dd90858f
+                  ip:
+                    '@address': '172.22.0.1'
+                    '@prefix': '24'
+                    dhcp:
+                      range:
+                        '@start': '172.22.0.100'
+                        '@end': '172.22.0.200'
+            parsed_libvirt_persistent_networks:
+              - network:
+                  name: test-network
+                  uuid: 765d9c41-6edd-4618-80da-1105dd90858f
+                  ip:
+                    '@address': '172.22.0.1'
+                    '@prefix': '24'
+                    dhcp:
+                      range:
+                        '@start': '172.22.0.110'
+                        '@end': '172.22.0.210'
+
+        - name: Normalize persistent network fixture
+          ansible.builtin.import_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/normalize.yml"
+          vars:
+            networks_to_normalize: "{{ parsed_libvirt_persistent_networks }}"
+
+        - name: Store normalized persistent network fixture
+          ansible.builtin.set_fact:
+            discovered_libvirt_persistent_networks: "{{ discovered_libvirt_networks }}"
+
+        - name: Normalize current network fixture
+          ansible.builtin.import_tasks: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/normalize.yml"
+          vars:
+            networks_to_normalize: "{{ parsed_libvirt_networks }}"
+
+        - name: Validate network normalization dataset isolation
+          ansible.builtin.assert:
+            that:
+              - discovered_libvirt_networks | length == 1
+              - discovered_libvirt_persistent_networks | length == 1
+              - discovered_libvirt_networks[0].dhcp_ranges == expected_current_ranges
+              - discovered_libvirt_persistent_networks[0].dhcp_ranges == expected_persistent_ranges
+            fail_msg: "Current and persistent network normalization datasets are not isolated."
+          vars:
+            expected_current_ranges:
+              - start: '172.22.0.100'
+                end: '172.22.0.200'
+            expected_persistent_ranges:
+              - start: '172.22.0.110'
+                end: '172.22.0.210'
+
     - name: Execute network ownership test cases
       ansible.builtin.include_tasks: tasks/run_ownership_case.yml
       loop: "{{ network_ownership_test_cases }}"

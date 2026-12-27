@@ -11,6 +11,7 @@
           'name': item.network.name,
           'uuid': item.network.uuid,
           'bridge': (item.network.bridge | default({}, true)).get('@name', none),
+          'bridge_mac': (item.network.mac | default({}, true)).get('@address', none),
           'mode': (item.network.forward | default({}, true)).get('@mode', 'isolated'),
           'ip_definitions': ip_definitions,
           'subnets': ipv4_subnets | from_yaml,
@@ -82,6 +83,16 @@
         {% endif %}
       {% endfor %}
       {{ hosts | to_json }}
-  loop: "{{ parsed_libvirt_networks }}"
+  loop: "{{ networks_to_normalize }}"
   loop_control:
     label: "{{ item.network.name }}"
+
+- name: Inspect normalized bridge information
+  ansible.builtin.debug:
+    msg:
+      network: "{{ item.name }}"
+      bridge: "{{ item.bridge }}"
+      bridge_mac: "{{ item.bridge_mac }}"
+  loop: "{{ discovered_libvirt_networks }}"
+  loop_control:
+    label: "{{ item.name }}"
