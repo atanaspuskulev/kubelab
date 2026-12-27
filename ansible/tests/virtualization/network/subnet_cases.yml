@@ -129,6 +129,7 @@ network_subnet_test_cases:
     expected_failed_task: Validate host route subnet availability
 
   - name: Existing owned Kubelab infrastructure
+    verified_bridge: virbr-kubelab
     networks:
       - name: kubelab
         bridge: virbr-kubelab
@@ -175,3 +176,92 @@ network_subnet_test_cases:
     routes: []
     expected_success: false
     expected_failed_task: Validate libvirt subnet availability
+
+  - name: Unverified bridge with expected gateway address
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 24
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate host interface subnet availability
+
+  - name: Verified bridge with additional overlapping address
+    verified_bridge: virbr-kubelab
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 24
+          - family: inet
+            local: 172.22.0.50
+            prefixlen: 24
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate host interface subnet availability
+
+  - name: Verified bridge with incorrect gateway prefix
+    verified_bridge: virbr-kubelab
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 16
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate host interface subnet availability
+
+  - name: Verified bridge with incorrect gateway address
+    verified_bridge: virbr-kubelab
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.2
+            prefixlen: 24
+    routes: []
+    expected_success: false
+    expected_failed_task: Validate host interface subnet availability
+
+  - name: Verified bridge with additional non-overlapping address
+    verified_bridge: virbr-kubelab
+    networks:
+      - name: kubelab
+        bridge: virbr-kubelab
+        subnets:
+          - 172.22.0.0/24
+    interfaces:
+      - ifname: virbr-kubelab
+        addr_info:
+          - family: inet
+            local: 172.22.0.1
+            prefixlen: 24
+          - family: inet
+            local: 10.50.0.1
+            prefixlen: 24
+    routes: []
+    expected_success: true

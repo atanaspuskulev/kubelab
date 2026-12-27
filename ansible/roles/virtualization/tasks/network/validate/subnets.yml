@@ -13,7 +13,7 @@
   ansible.builtin.set_fact:
     external_libvirt_subnets: >-
       {{
-        discovered_libvirt_networks
+        networks_to_validate
         | rejectattr('name', 'equalto', kubelab.virtualization.network.name)
         | map(attribute='subnets')
         | flatten
@@ -35,25 +35,23 @@
   ansible.builtin.set_fact:
     external_host_subnets: "{{ interface_subnets | from_yaml }}"
   vars:
-    owned_bridges: >-
-      {{
-        existing_kubelab_networks
-        | map(attribute='bridge')
-        | list
-      }}
     interface_subnets: >-
       {% set subnets = [] %}
       {% for interface in discovered_host_interfaces %}
-        {% if interface.ifname not in owned_bridges %}
-          {% for address in interface.addr_info | default([]) %}
-            {% if address.family == 'inet' %}
+        {% for address in interface.addr_info | default([]) %}
+          {% if address.family == 'inet' %}
+            {% if not (
+              interface.ifname == verified_kubelab_bridge
+              and address.local == kubelab.virtualization.network.gateway
+              and address.prefixlen == kubelab.virtualization.network.prefix
+            ) %}
               {% set subnet = (
                 address.local ~ '/' ~ address.prefixlen
               ) | ansible.utils.ipv4('network/prefix') %}
               {% set _ = subnets.append(subnet) %}
             {% endif %}
-          {% endfor %}
-        {% endif %}
+          {% endif %}
+        {% endfor %}
       {% endfor %}
       {{ subnets | unique | list | to_json }}
 
@@ -67,29 +65,76 @@
       overlaps with existing host interface subnet '{{ item }}'.
   loop: "{{ external_host_subnets }}"
 
+- name: Verify Kubelab bridge gateway address
+  ansible.builtin.set_fact:
+    kubelab_gateway_verified: "{{ gateway_verified | from_yaml }}"
+  vars:
+    gateway_verified: >-
+      {% set ns = namespace(found=false) %}
+      {% for interface in discovered_host_interfaces %}
+        {% if interface.ifname == verified_kubelab_bridge %}
+          {% for address in interface.addr_info | default([]) %}
+            {% if (
+              address.family == 'inet'
+              and address.local == kubelab.virtualization.network.gateway
+              and address.prefixlen == kubelab.virtualization.network.prefix
+            ) %}
+              {% set ns.found = true %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+      {{ ns.found | to_json }}
+
+- name: Prepare expected Kubelab kernel routes
+  ansible.builtin.set_fact:
+    expected_kubelab_kernel_routes:
+      - dst: "{{ kubelab_subnet }}"
+        type: unicast
+        table: main
+        scope: link
+
+      - dst: "{{ kubelab.virtualization.network.gateway }}"
+        type: local
+        table: local
+        scope: host
+
+      - dst: "{{ kubelab_subnet | ansible.utils.ipv4('broadcast') }}"
+        type: broadcast
+        table: local
+        scope: link
+
 - name: Identify external host route subnets
   ansible.builtin.set_fact:
     external_route_subnets: "{{ route_subnets | from_yaml }}"
   vars:
-    owned_bridges: >-
-      {{
-        existing_kubelab_networks
-        | map(attribute='bridge')
-        | list
-      }}
     route_subnets: >-
       {% set subnets = [] %}
       {% for route in discovered_host_routes %}
         {% if route.dst is defined
           and route.dst not in ['default', '0.0.0.0/0']
-          and (
-            route.dev | default('') not in owned_bridges
-            or route.gateway is defined
-            or route.nexthops is defined
-          )
         %}
-          {% set subnet = route.dst | ansible.utils.ipv4('network/prefix') %}
-          {% set _ = subnets.append(subnet) %}
+          {% set route_definition = {
+            'dst': route.dst,
+            'type': route.type | default('unicast'),
+            'table': route.table | default('main'),
+            'scope': route.scope | default(none)
+          } %}
+          {% set expected_route = (
+            kubelab_gateway_verified
+            and verified_kubelab_bridge is not none
+            and route.dev | default(none) == verified_kubelab_bridge
+            and route.protocol | default(none) == 'kernel'
+            and route.prefsrc | default(none) == kubelab.virtualization.network.gateway
+            and route.gateway is not defined
+            and route.nexthops is not defined
+            and route.nhid is not defined
+            and route_definition in expected_kubelab_kernel_routes
+          ) %}
+          {% if not expected_route %}
+            {% set subnet = route.dst | ansible.utils.ipv4('network/prefix') %}
+            {% set _ = subnets.append(subnet) %}
+          {% endif %}
         {% endif %}
       {% endfor %}
       {{ subnets | unique | list | to_json }}

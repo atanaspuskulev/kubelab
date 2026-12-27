@@ -150,13 +150,14 @@
 
 # Network subnet validation
 
-- name: Validate persistent network subnet availability
-  ansible.builtin.import_tasks: network/validate/subnets.yml
-  vars:
-    discovered_libvirt_networks: "{{ discovered_libvirt_persistent_networks }}"
-
 - name: Validate network subnet availability
   ansible.builtin.import_tasks: network/validate/subnets.yml
+  vars:
+    networks_to_validate: >-
+      {{
+        discovered_libvirt_networks
+        + discovered_libvirt_persistent_networks
+      }}
 
 # Network lifecycle validation
 
