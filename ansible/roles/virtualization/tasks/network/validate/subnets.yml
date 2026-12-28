@@ -33,27 +33,15 @@
 
 - name: Identify external host interface subnets
   ansible.builtin.set_fact:
-    external_host_subnets: "{{ interface_subnets | from_yaml }}"
-  vars:
-    interface_subnets: >-
-      {% set subnets = [] %}
-      {% for interface in discovered_host_interfaces %}
-        {% for address in interface.addr_info | default([]) %}
-          {% if address.family == 'inet' %}
-            {% if not (
-              interface.ifname == verified_kubelab_bridge
-              and address.local == kubelab.virtualization.network.gateway
-              and address.prefixlen == kubelab.virtualization.network.prefix
-            ) %}
-              {% set subnet = (
-                address.local ~ '/' ~ address.prefixlen
-              ) | ansible.utils.ipv4('network/prefix') %}
-              {% set _ = subnets.append(subnet) %}
-            {% endif %}
-          {% endif %}
-        {% endfor %}
-      {% endfor %}
-      {{ subnets | unique | list | to_json }}
+    external_host_subnets: >-
+      {{
+        discovered_host_interfaces
+        | external_interface_subnets(
+          verified_kubelab_bridge,
+          kubelab.virtualization.network.gateway,
+          kubelab.virtualization.network.prefix
+        ) 
+      }}
 
 - name: Validate host interface subnet availability
   ansible.builtin.assert:

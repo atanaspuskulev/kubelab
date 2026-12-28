@@ -146,6 +146,24 @@ network_subnet_test_cases:
         dev: virbr-kubelab
         protocol: kernel
         scope: link
+        prefsrc: 172.22.0.1
+
+      - dst: 172.22.0.1
+        dev: virbr-kubelab
+        type: local
+        table: local
+        protocol: kernel
+        scope: host
+        prefsrc: 172.22.0.1
+
+      - dst: 172.22.0.255
+        dev: virbr-kubelab
+        type: broadcast
+        table: local
+        protocol: kernel
+        scope: link
+        prefsrc: 172.22.0.1
+
     expected_success: true
 
   - name: Overlapping gateway route on owned bridge
