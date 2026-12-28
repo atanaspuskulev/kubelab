@@ -55,24 +55,15 @@
 
 - name: Verify Kubelab bridge gateway address
   ansible.builtin.set_fact:
-    kubelab_gateway_verified: "{{ gateway_verified | from_yaml }}"
-  vars:
-    gateway_verified: >-
-      {% set ns = namespace(found=false) %}
-      {% for interface in discovered_host_interfaces %}
-        {% if interface.ifname == verified_kubelab_bridge %}
-          {% for address in interface.addr_info | default([]) %}
-            {% if (
-              address.family == 'inet'
-              and address.local == kubelab.virtualization.network.gateway
-              and address.prefixlen == kubelab.virtualization.network.prefix
-            ) %}
-              {% set ns.found = true %}
-            {% endif %}
-          {% endfor %}
-        {% endif %}
-      {% endfor %}
-      {{ ns.found | to_json }}
+    kubelab_gateway_verified: >-
+      {{
+        discovered_host_interfaces
+        | verify_gateway_address(
+          verified_kubelab_bridge,
+          kubelab.virtualization.network.gateway,
+          kubelab.virtualization.network.prefix
+        ) 
+      }}
 
 - name: Prepare expected Kubelab kernel routes
   ansible.builtin.set_fact:
