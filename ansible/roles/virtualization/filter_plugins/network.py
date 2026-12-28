@@ -94,9 +94,76 @@ def verify_gateway_address(
                 return True
 
     return False
+
+def external_route_subnets(
+        routes,
+        verified_bridge,
+        gateway,
+        gateway_verified,
+        expected_kernel_routes):
+    """Discover external IPv4 subnets from host routing tables.
+
+    Ignore default routes and exclude only expected kernel-generated
+    routes associated with the verified Kubelab bridge and gateway.
+
+    Used during network validation to detect routing conflicts before
+    provisioning the Kubelab network.
+
+    Args:
+        routes (list[dict]): Discovered host IPv4 routes.
+        verified_bridge (str | None): Name of the verified Kubelab bridge.
+        gateway (str): Expected Kubelab IPv4 gateway address.
+        gateway_verified (bool): Whether the expected gateway address
+            and prefix have been verified on the bridge.
+        expected_kernel_routes (list[dict]): Expected Kubelab kernel
+            route definitions.
+
+    Returns:
+        list[str]: Unique external IPv4 subnets in CIDR notation,
+            preserving discovery order.
+
+    Raises:
+        ValueError: If a route destination cannot be parsed as an
+            IPv4 network.
+    """
+
+    subnets = []
+
+    for route in routes:
+        if "dst" not in route or route["dst"] in ["default", "0.0.0.0/0"]:
+            continue
+
+        route_definition = {
+            'dst': route["dst"],
+            'type': route.get("type", "unicast") ,
+            'table': route.get("table", "main"),
+            'scope': route.get("scope")
+        }
+
+        expected_route = (
+            gateway_verified
+            and verified_bridge is not None
+            and route.get("dev") == verified_bridge
+            and route.get("protocol") == 'kernel'
+            and route.get("prefsrc") == gateway
+            and "gateway" not in route
+            and "nexthops" not in route
+            and "nhid" not in route
+            and route_definition in expected_kernel_routes
+        )
+
+        if not expected_route:
+            subnet = str(ipaddress.IPv4Network(route["dst"], strict=False))
+
+            if subnet not in subnets:
+                subnets.append(subnet)
+
+    return subnets
+
 class FilterModule:
     def filters(self):
         return {
             "external_interface_subnets": external_interface_subnets,
-            "verify_gateway_address": verify_gateway_address
+            "verify_gateway_address": verify_gateway_address,
+            "external_route_subnets": external_route_subnets
         }
