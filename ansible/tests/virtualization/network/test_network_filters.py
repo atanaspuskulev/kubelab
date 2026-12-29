@@ -3,6 +3,7 @@ import unittest
 from roles.virtualization.filter_plugins.network import (
     external_interface_subnets,
     verify_gateway_address,
+    external_route_subnets
 )
 
 class TestExternalInterfaceSubnets(unittest.TestCase):
@@ -595,6 +596,316 @@ class TestVerifyGatewayAddress(unittest.TestCase):
         )
 
         self.assertIs(result, True)
+
+class TestExternalRouteSubnets(unittest.TestCase):
+    def setUp(self) -> None:
+        self.gateway = "172.22.0.1"
+        self.verified_bridge = "virbr-kubelab"
+        self.gateway_verified = True
+
+        self.expected_kernel_routes = [
+            {
+                "dst": "172.22.0.0/24",
+                "type": "unicast",
+                "table": "main",
+                "scope": "link"
+            },
+            {
+                "dst": "172.22.0.1",
+                "type": "local",
+                "table": "local",
+                "scope": "host"
+            },
+            {
+                "dst": "172.22.0.255",
+                "type": "broadcast",
+                "table": "local",
+                "scope": "link"
+            }
+        ]
+
+        self.connected_route = {
+            "dst": "172.22.0.0/24",
+            "dev": self.verified_bridge,
+            "protocol": "kernel",
+            "scope": "link",
+            "prefsrc": self.gateway
+        }
+
+        self.local_route = {
+            "dst": self.gateway,
+            "dev": self.verified_bridge,
+            "protocol": "kernel",
+            "type": "local",
+            "table": "local",
+            "scope": "host",
+            "prefsrc": self.gateway
+        }
+
+        self.broadcast_route = {
+            "dst": "172.22.0.255",
+            "dev": self.verified_bridge,
+            "protocol": "kernel",
+            "type": "broadcast",
+            "table": "local",
+            "scope": "link",
+            "prefsrc": self.gateway
+        }
+
+        self.external_route = {
+            "dst": "10.0.0.0/8",
+            "dev": self.verified_bridge,
+            "protocol": "kernel",
+            "scope": "link",
+            "prefsrc": self.gateway
+        }
+
+    def test_empty_routes(self):
+        result = external_route_subnets(
+            [],
+            self.verified_bridge,
+            self.gateway,
+            self.gateway_verified,
+            self.expected_kernel_routes
+        )
+
+        self.assertEqual(result, [])
+
+    def test_ignore_routes(self):
+        routes = [
+            {},
+            {"dst": "default"},
+            {"dst": "0.0.0.0/0"}
+        ]
+
+        for route in routes:
+            with self.subTest(route=route):
+                result = external_route_subnets(
+                    [route],
+                    self.verified_bridge,
+                    self.gateway,
+                    self.gateway_verified,
+                    self.expected_kernel_routes
+                )
+                self.assertEqual(result, [])
+
+    def test_subnet_extraction(self):
+        cases = [
+            {"route_data": {"dst": "192.168.1.0/24"}, "expected_result": ["192.168.1.0/24"]},
+            {"route_data": {"dst": "192.168.1.50"}, "expected_result": ["192.168.1.50/32"]},
+            {"route_data": {"dst": "192.168.1.50/24"}, "expected_result": ["192.168.1.0/24"]}
+        ]
+
+        for case in cases:
+            with self.subTest(case=case):
+                result = external_route_subnets(
+                    [case["route_data"]],
+                    self.verified_bridge,
+                    self.gateway,
+                    self.gateway_verified,
+                    self.expected_kernel_routes
+                )
+                self.assertEqual(result, case["expected_result"])
+
+    def test_deduplication_and_ordering(self):
+        cases = [
+            {
+                "route_data": [
+                    {"dst": "192.168.1.0/24"},
+                    {"dst": "192.168.1.50/24"},
+                    {"dst": "192.168.1.0/24"}
+                ],
+                "expected_result": ["192.168.1.0/24"]   
+            },
+            {
+                "route_data": [
+                    {"dst": "192.168.1.0/24"},
+                    {"dst": "10.0.0.0/8"},
+                    {"dst": "172.16.0.0/16"},
+                    {"dst": "10.0.0.0/8"}
+                ],
+                "expected_result": ["192.168.1.0/24", "10.0.0.0/8", "172.16.0.0/16"]   
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(case=case):
+                result = external_route_subnets(
+                    case["route_data"],
+                    self.verified_bridge,
+                    self.gateway,
+                    self.gateway_verified,
+                    self.expected_kernel_routes
+                )
+         
+                self.assertEqual(result, case["expected_result"]);
+
+    def test_invalid_route_destinations(self):
+        route = [
+          {"dst": "999.168.1.0/24"},
+          {"dst": "2001:db8::/64"},    
+        ]
+
+        for rd in route:
+            with self.subTest(rd=rd), self.assertRaises(ValueError):
+                    external_route_subnets(
+                        [rd],
+                        self.verified_bridge,
+                        self.gateway,
+                        self.gateway_verified,
+                        self.expected_kernel_routes
+                    )
+
+    def test_valid_kernel_route_exemptions(self):
+        cases = [
+            {
+                "routes": [self.connected_route],
+                "expected_result": []
+            },
+            {
+                "routes": [self.local_route],
+                "expected_result": []
+            },
+            {
+                "routes": [self.broadcast_route],
+                "expected_result": []
+            },
+            {
+                "routes": [
+                    self.connected_route,
+                    self.local_route,
+                    self.broadcast_route
+                ],
+                "expected_result": []
+            },
+            {
+                "routes": [
+                    self.connected_route,
+                    self.local_route,
+                    self.broadcast_route,
+                    self.external_route
+                ],
+                "expected_result": ["10.0.0.0/8"]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(case=case):
+                self.assertEqual(external_route_subnets(
+                    case["routes"],
+                    self.verified_bridge,
+                    self.gateway,
+                    self.gateway_verified,
+                    self.expected_kernel_routes
+                ), case["expected_result"])
+
+    def test_invalid_kernel_route_exemptions(self):
+        cases = [
+            {
+                "name": "Gateway not verified",
+                "route": self.connected_route,
+                "gateway_verified": False,
+                "expected_result": ["172.22.0.0/24"]
+            },
+            {
+                "name": "Bridge not verified",
+                "route": self.connected_route,
+                "verified_bridge": None,
+                "expected_result": ["172.22.0.0/24"]
+            },
+            {
+                "name": "Incorrect protocol",
+                "route": {
+                    **self.connected_route,
+                    "protocol": "static"
+                },
+                "expected_result": ["172.22.0.0/24"]
+            },
+            {
+                "name": "Incorrect route device",
+                "route": {
+                    **self.connected_route,
+                    "dev": "eth0",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Preferred source",
+                "route": {
+                    **self.connected_route,
+                    "prefsrc": "172.22.0.2",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Change destination",
+                "route": {
+                    **self.connected_route,
+                    "dst": "172.22.0.128/25",
+                },
+                "expected_result": ['172.22.0.128/25']
+            },
+            {
+                "name": "Change type",
+                "route": {
+                    **self.connected_route,
+                    "type": "blackhole",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Change table",
+                "route": {
+                    **self.connected_route,
+                    "table": "100",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Global scope",
+                "route": {
+                    **self.connected_route,
+                    "scope": "global",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Gateway present",
+                "route": {
+                    **self.connected_route,
+                    "gateway": "172.22.0.254",
+                },
+                "expected_result": ['172.22.0.0/24']
+            },
+            {
+                "name": "Nexthops present",
+                "route": {
+                    **self.connected_route,
+                    "nexthops": []
+                },
+                "expected_result": ["172.22.0.0/24"]
+            },
+            {
+                "name": "Nexthop ID present",
+                "route": {
+                    **self.connected_route,
+                    "nhid": 1
+                },
+                "expected_result": ["172.22.0.0/24"]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = external_route_subnets(
+                    [case["route"]],
+                    case.get("verified_bridge", self.verified_bridge),
+                    self.gateway,
+                    case.get("gateway_verified", self.gateway_verified),
+                    self.expected_kernel_routes
+                )
+
+                self.assertEqual(result, case["expected_result"])
 
 if __name__ == "__main__":
     unittest.main()
