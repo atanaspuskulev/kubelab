@@ -5,7 +5,8 @@ from roles.virtualization.filter_plugins.network import (
     verify_gateway_address,
     external_route_subnets,
     find_ipv4_subnets,
-    find_dhcp_ranges
+    find_dhcp_ranges,
+    find_dhcp_hosts
 )
 
 class TestExternalInterfaceSubnets(unittest.TestCase):
@@ -1396,6 +1397,280 @@ class TestFindDhcpRanges(unittest.TestCase):
         for case in cases:
             with self.subTest(name=case["name"]), self.assertRaises(case["expected_exception"]):
                 find_dhcp_ranges(case["ip_definitions"])
+
+class TestFindDhcpHosts(unittest.TestCase):
+
+    def setUp(self):
+        self.host1 = {
+            "@name": "control-plane-1",
+            "@mac": "52:54:00:00:00:10",
+            "@ip": "172.22.0.10"
+        }
+
+        self.host2 = {
+            "@name": "worker-1",
+            "@mac": "52:54:00:00:00:11",
+            "@ip": "172.22.0.11"
+        }
+
+        self.host3 = {
+            "@name": "worker-2",
+            "@mac": "52:54:00:00:00:12",
+            "@ip": "172.22.0.12"
+        }
+
+        self.expected_host1 = {
+            "name": "control-plane-1",
+            "mac": "52:54:00:00:00:10",
+            "ip": "172.22.0.10"
+        }
+
+        self.expected_host2 = {
+            "name": "worker-1",
+            "mac": "52:54:00:00:00:11",
+            "ip": "172.22.0.11"
+        }
+
+        self.expected_host3 = {
+            "name": "worker-2",
+            "mac": "52:54:00:00:00:12",
+            "ip": "172.22.0.12"
+        }
+
+    def test_missing_and_empty_definitions(self):
+        cases = [
+            {
+                "name": "Empty IP list",
+                "ip_definitions": []
+            },
+            {
+                "name": "Missing DHCP",
+                "ip_definitions": [{}]
+            },
+            {
+                "name": "Empty DHCP",
+                "ip_definitions": [{"dhcp": {}}]
+            },
+            {
+                "name": "None DHCP",
+                "ip_definitions": [{"dhcp": None}]
+            },
+            {
+                "name": "Missing host",
+                "ip_definitions": [
+                    {"dhcp": {"range": []}}
+                ]
+            },
+            {
+                "name": "Empty host list",
+                "ip_definitions": [
+                    {"dhcp": {"host": []}}
+                ]
+            },
+            {
+                "name": "None host",
+                "ip_definitions": [
+                    {"dhcp": {"host": None}}
+                ]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_hosts(case["ip_definitions"])
+                self.assertEqual(result, [])
+
+    def test_dhcp_host_normalization(self):
+        cases = [
+            {
+                "name": "Single DHCP host",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {"host": self.host1}
+                    }
+                ],
+                "expected": [self.expected_host1]
+            },
+            {
+                "name": "Multiple DHCP hosts",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {
+                            "host": [self.host1, self.host2]
+                        }
+                    }
+                ],
+                "expected": [
+                    self.expected_host1,
+                    self.expected_host2
+                ]
+            },
+            {
+                "name": "Missing family",
+                "ip_definitions": [
+                    {"dhcp": {"host": self.host1}}
+                ],
+                "expected": [self.expected_host1]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_hosts(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_address_family_filtering(self):
+        ipv6_definition = {
+            "@family": "ipv6",
+            "dhcp": {
+                "host": {
+                    "@name": "ipv6-host",
+                    "@id": "00:01:00:01:12:34:56:78",
+                    "@ip": "fd00::10"
+                }
+            }
+        }
+
+        cases = [
+            {
+                "name": "IPv6 only",
+                "ip_definitions": [ipv6_definition],
+                "expected": []
+            },
+            {
+                "name": "Mixed IPv4 and IPv6",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {"host": self.host1}
+                    },
+                    ipv6_definition
+                ],
+                "expected": [self.expected_host1]
+            },
+            {
+                "name": "Unknown family",
+                "ip_definitions": [
+                    {"@family": "unknown"}
+                ],
+                "expected": []
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_hosts(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_dhcp_host_collection_behaviour(self):
+        cases = [
+            {
+                "name": "Multiple IP definitions",
+                "ip_definitions": [
+                    {"dhcp": {"host": self.host1}},
+                    {"dhcp": {"host": self.host2}}
+                ],
+                "expected": [
+                    self.expected_host1,
+                    self.expected_host2
+                ]
+            },
+            {
+                "name": "Duplicate hosts",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "host": [self.host1, self.host1]
+                        }
+                    }
+                ],
+                "expected": [
+                    self.expected_host1,
+                    self.expected_host1
+                ]
+            },
+            {
+                "name": "Original order preserved",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "host": [
+                                self.host3,
+                                self.host1,
+                                self.host2
+                            ]
+                        }
+                    }
+                ],
+                "expected": [
+                    self.expected_host3,
+                    self.expected_host1,
+                    self.expected_host2
+                ]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_hosts(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_missing_host_attributes(self):
+        cases = [
+            {
+                "name": "Missing name",
+                "host": {
+                    "@mac": "52:54:00:00:00:10",
+                    "@ip": "172.22.0.10"
+                },
+                "expected": {
+                    **self.expected_host1,
+                    "name": None
+                }
+            },
+            {
+                "name": "Missing MAC address",
+                "host": {
+                    "@name": "control-plane-1",
+                    "@ip": "172.22.0.10"
+                },
+                "expected": {
+                    **self.expected_host1,
+                    "mac": None
+                }
+            },
+            {
+                "name": "Missing IP address",
+                "host": {
+                    "@name": "control-plane-1",
+                    "@mac": "52:54:00:00:00:10"
+                },
+                "expected": {
+                    **self.expected_host1,
+                    "ip": None
+                }
+            },
+            {
+                "name": "Empty host dictionary",
+                "host": {},
+                "expected": {
+                    "name": None,
+                    "mac": None,
+                    "ip": None
+                }
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                ip_definitions = [
+                    {"dhcp": {"host": case["host"]}}
+                ]
+
+                result = find_dhcp_hosts(ip_definitions)
+                self.assertEqual(result, [case["expected"]])
 
 if __name__ == "__main__":
     unittest.main()

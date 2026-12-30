@@ -212,7 +212,7 @@ def find_dhcp_ranges(ip_definitions):
     Raises:
         KeyError: If a DHCP range is missing its start or end address.
     """
-    
+
     ranges = []
 
     for ip in ip_definitions:
@@ -231,6 +231,43 @@ def find_dhcp_ranges(ip_definitions):
             })
 
     return ranges
+
+def find_dhcp_hosts(ip_definitions):
+    """Extract IPv4 DHCP host reservations from libvirt network IP definitions.
+
+    Normalize single and multiple DHCP host definitions into a
+    consistent list for network configuration comparison. Ignore
+    non-IPv4 definitions while preserving order and duplicates.
+
+    Args:
+        ip_definitions (list[dict]): Parsed libvirt network IP
+            definitions. Missing address family defaults to IPv4.
+
+    Returns:
+        list[dict]: DHCP host reservations containing name, MAC
+            address and IP address. Missing attributes are
+            represented by None.
+    """
+
+    hosts = []
+
+    for ip in ip_definitions:
+        ip_family = ip.get('@family', 'ipv4')
+                
+        if ip_family != 'ipv4':
+            continue
+
+        dhcp = ip.get('dhcp') or {}
+        entries = dhcp.get('host', [])
+
+        for entry in ([entries] if isinstance(entries, Mapping) else entries or []):
+            hosts.append({
+                "name": entry.get("@name"),
+                "mac": entry.get("@mac"),
+                "ip": entry.get("@ip")
+            })
+
+    return hosts
 class FilterModule:
     def filters(self):
         return {
@@ -238,5 +275,6 @@ class FilterModule:
             "verify_gateway_address": verify_gateway_address,
             "external_route_subnets": external_route_subnets,
             "find_ipv4_subnets": find_ipv4_subnets,
-            "find_dhcp_ranges": find_dhcp_ranges
+            "find_dhcp_ranges": find_dhcp_ranges,
+            "find_dhcp_hosts": find_dhcp_hosts
         }
