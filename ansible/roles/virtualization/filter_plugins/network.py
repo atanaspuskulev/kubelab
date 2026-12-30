@@ -65,7 +65,8 @@ def verify_gateway_address(
 
     Confirm that the verified bridge has the expected gateway address
     and prefix before exempting its kernel-generated routes from
-    subnet conflict detection.
+    subnet conflict detection. It works with the output of 
+    `ip -j -4 route show table all` command.
 
     Args:
         interfaces (list[dict]): Discovered host network interfaces.
@@ -160,10 +161,44 @@ def external_route_subnets(
 
     return subnets
 
+def find_ipv4_subnets(ip_definitions):
+    """Extract IPv4 subnets from libvirt network IP definitions.
+
+    Normalize IPv4 addresses with prefixes or netmasks into CIDR
+    notation for network overlap detection. Ignore non-IPv4
+    definitions while preserving subnet order and duplicates.
+    This is needed to replace and simplify templating in a YAML file.
+
+    Args:
+        ip_definitions (list[dict]): Parsed libvirt network IP
+            definitions. Missing address family defaults to IPv4.
+
+    Returns:
+        list[str]: IPv4 subnets in CIDR notation.
+
+    Raises:
+        ValueError: If an IPv4 address, prefix or netmask is invalid.
+        KeyError: If a required IPv4 address or subnet mask is missing.
+    """
+    ipv4_subnets = []
+    
+    for ip in ip_definitions:
+        ip_family = ip.get('@family', 'ipv4')
+
+        if ip_family != 'ipv4':
+            continue
+
+        prefix = ip['@prefix'] if '@prefix' in ip else ip['@netmask']
+        addr = f"{ip['@address']}/{prefix}"        
+        ipv4_subnets.append(str(ipaddress.IPv4Network(addr, strict=False)))
+
+    return ipv4_subnets
+
 class FilterModule:
     def filters(self):
         return {
             "external_interface_subnets": external_interface_subnets,
             "verify_gateway_address": verify_gateway_address,
-            "external_route_subnets": external_route_subnets
+            "external_route_subnets": external_route_subnets,
+            "find_ipv4_subnets": find_ipv4_subnets
         }

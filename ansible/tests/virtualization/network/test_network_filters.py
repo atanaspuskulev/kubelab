@@ -3,7 +3,8 @@ import unittest
 from roles.virtualization.filter_plugins.network import (
     external_interface_subnets,
     verify_gateway_address,
-    external_route_subnets
+    external_route_subnets,
+    find_ipv4_subnets
 )
 
 class TestExternalInterfaceSubnets(unittest.TestCase):
@@ -748,13 +749,13 @@ class TestExternalRouteSubnets(unittest.TestCase):
 
         for rd in route:
             with self.subTest(rd=rd), self.assertRaises(ValueError):
-                    external_route_subnets(
-                        [rd],
-                        self.verified_bridge,
-                        self.gateway,
-                        self.gateway_verified,
-                        self.expected_kernel_routes
-                    )
+                external_route_subnets(
+                    [rd],
+                    self.verified_bridge,
+                    self.gateway,
+                    self.gateway_verified,
+                    self.expected_kernel_routes
+                )
 
     def test_valid_kernel_route_exemptions(self):
         cases = [
@@ -906,6 +907,258 @@ class TestExternalRouteSubnets(unittest.TestCase):
                 )
 
                 self.assertEqual(result, case["expected_result"])
+
+class TestFindIPv4Subnets(unittest.TestCase):
+    def test_empty_ip_definitions(self):
+        self.assertEqual(find_ipv4_subnets([]), [])
+
+    def test_ipv4_subnet_normalization(self):
+        cases = [
+            {
+                "name": "Explicit IPv4 family",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "@address": "192.168.1.1",
+                        "@prefix": "24"
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            },
+            {
+                "name": "Missing family",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@prefix": "24"
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            },
+            {
+                "name": "Integer prefix",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@prefix": 24
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            },
+            {
+                "name": "Dotted-decimal netmask",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@netmask": "255.255.255.0"
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            },
+            {
+                "name": "Address with host bits",
+                "ip_definitions": [
+                    {
+                        "@address": "172.22.15.123", 
+                        "@prefix": "16"
+                    }
+                ],
+                "expected": ["172.22.0.0/16"]
+            },
+            {
+                "name": "Prefix precedence",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@prefix": "24", 
+                        "@netmask": "255.255.0.0"
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            },
+            {
+                "name": "Single-host subnet",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.50", 
+                        "@prefix": "32"
+                    }
+                ],
+                "expected": ["192.168.1.50/32"]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_ipv4_subnets(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_address_family_filtering(self):
+        cases = [
+            {
+                "name": "Unknown address family",
+                "ip_definitions": [
+                    {
+                        "@family": "unknown"
+                    }
+                ],
+                "expected": []
+            },
+            {
+                "name": "IPv6 only",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv6",
+                        "@address": "fd00::1",
+                        "@prefix": "64"
+                    }
+                ],
+                "expected": []
+            },
+            {
+                "name": "Mixed IPv4 and IPv6",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "@address": "192.168.1.1",
+                        "@prefix": "24"
+                    },
+                    {
+                        "@family": "ipv6",
+                        "@address": "fd00::1",
+                        "@prefix": "64"
+                    }
+                ],
+                "expected": ["192.168.1.0/24"]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_ipv4_subnets(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_subnet_collection_behaviour(self):
+        cases = [
+            {
+                "name": "Multiple IPv4 definitions",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1",
+                        "@prefix": "24"
+                    },
+                    {
+                        "@address": "10.20.0.1",
+                        "@prefix": "24"
+                    }
+                ],
+                "expected": ["192.168.1.0/24", "10.20.0.0/24"]
+            },
+            {
+                "name": "Duplicate subnets",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1",
+                        "@prefix": 24
+                    },
+                    {
+                        "@address": "192.168.1.50",
+                        "@prefix": 24
+                    }
+                ],
+                "expected": ["192.168.1.0/24", "192.168.1.0/24"]
+            },
+            {
+                "name": "Original order preserved",
+                "ip_definitions": [
+                    {
+                        "@address": "172.22.0.1",
+                        "@prefix":24
+                    },
+                    {
+                        "@address": "192.168.1.1",
+                        "@prefix": 24
+                    },
+                    {
+                        "@address": "10.20.0.1",
+                        "@prefix": 24
+                    }
+                ],
+                "expected": ["172.22.0.0/24", "192.168.1.0/24", "10.20.0.0/24"]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_ipv4_subnets(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_invalid_ipv4_definitions(self):
+        cases = [
+            {
+                "name": "Invalid IPv4 address",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.999",
+                        "@prefix": 24
+                    }
+                ],
+                "expected_exception": ValueError
+            },
+            {
+                "name": "Invalid prefix",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@prefix": "33"
+                    }
+                ],
+                "expected_exception": ValueError
+            },
+            {
+                "name": "Invalid netmask",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1", 
+                        "@netmask": "255.0.255.0"
+                    }
+                ],
+                "expected_exception": ValueError     
+            },
+            {
+                "name": "IPv6 declared as IPv4",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4", 
+                        "@address": "fd00::1", 
+                        "@prefix": 64
+                    }
+                ],
+                "expected_exception": ValueError
+            },
+            {
+                "name": "Missing address",
+                "ip_definitions": [
+                    {
+                        "@prefix": 24
+                    }
+                ],
+                "expected_exception": KeyError
+            },
+            {
+                "name": "Missing prefix and netmask",
+                "ip_definitions": [
+                    {
+                        "@address": "192.168.1.1"
+                    }
+                ],
+                "expected_exception": KeyError
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]), self.assertRaises(case["expected_exception"]):
+                find_ipv4_subnets(case["ip_definitions"])
 
 if __name__ == "__main__":
     unittest.main()

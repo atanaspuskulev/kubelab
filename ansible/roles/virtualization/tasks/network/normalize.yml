@@ -18,6 +18,7 @@
           'dhcp_ranges': dhcp_ranges | from_yaml,
           'dhcp_hosts': dhcp_hosts | from_yaml,
           'metadata': item.network.metadata | default({}, true),
+          'subnets': ipv4_subnets,
           'managed_by_kubelab': (
             ownership_metadata.get('@xmlns:klab') == 'urn:kubelab:ownership'
             and
@@ -33,17 +34,7 @@
         else (item.network.ip | default([], true))
       }}
     ipv4_subnets: >-
-      {% set subnets = [] %}
-      {% for ip in ip_definitions %}
-        {% if ip.get('@family', 'ipv4') == 'ipv4' %}
-          {% set subnet = (
-            ip['@address'] ~ '/' ~
-            (ip['@prefix'] if '@prefix' in ip else ip['@netmask'])
-          ) | ansible.utils.ipv4('network/prefix') %}
-          {% set _ = subnets.append(subnet) %}
-        {% endif %}
-      {% endfor %}
-      {{ subnets | to_json }}
+      {{ ip_definitions | find_ipv4_subnets }}
     ownership_metadata: >-
       {{
         (
@@ -86,13 +77,3 @@
   loop: "{{ networks_to_normalize }}"
   loop_control:
     label: "{{ item.network.name }}"
-
-- name: Inspect normalized bridge information
-  ansible.builtin.debug:
-    msg:
-      network: "{{ item.name }}"
-      bridge: "{{ item.bridge }}"
-      bridge_mac: "{{ item.bridge_mac }}"
-  loop: "{{ discovered_libvirt_networks }}"
-  loop_control:
-    label: "{{ item.name }}"
