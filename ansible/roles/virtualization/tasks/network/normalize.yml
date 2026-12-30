@@ -17,6 +17,7 @@
           'subnets': ipv4_subnets | from_yaml,
           'dhcp_ranges': dhcp_ranges | from_yaml,
           'dhcp_hosts': dhcp_hosts | from_yaml,
+          'dhcp_ranges': dhcp_ranges | from_yaml,
           'metadata': item.network.metadata | default({}, true),
           'subnets': ipv4_subnets,
           'managed_by_kubelab': (
@@ -43,21 +44,7 @@
         )
       }}
     dhcp_ranges: >-
-      {% set ranges = [] %}
-      {% for ip in ip_definitions %}
-        {% if ip.get('@family', 'ipv4') == 'ipv4' %}
-          {% set dhcp = ip.get('dhcp', {}) | default({}, true) %}
-          {% set entries = dhcp.get('range', []) %}
-          {% for entry in ([entries] if entries is mapping else entries | default([], true)) %}
-            {% set _ = ranges.append({
-              'start': entry['@start'],
-              'end': entry['@end']
-            }) %}
-          {% endfor %}
-        {% endif %}
-      {% endfor %}
-      {{ ranges | to_json }}
-
+      {{ ip_definitions | find_dhcp_ranges }}
     dhcp_hosts: >-
       {% set hosts = [] %}
       {% for ip in ip_definitions %}
@@ -77,3 +64,4 @@
   loop: "{{ networks_to_normalize }}"
   loop_control:
     label: "{{ item.network.name }}"
+

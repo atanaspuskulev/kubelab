@@ -4,7 +4,8 @@ from roles.virtualization.filter_plugins.network import (
     external_interface_subnets,
     verify_gateway_address,
     external_route_subnets,
-    find_ipv4_subnets
+    find_ipv4_subnets,
+    find_dhcp_ranges
 )
 
 class TestExternalInterfaceSubnets(unittest.TestCase):
@@ -1159,6 +1160,242 @@ class TestFindIPv4Subnets(unittest.TestCase):
         for case in cases:
             with self.subTest(name=case["name"]), self.assertRaises(case["expected_exception"]):
                 find_ipv4_subnets(case["ip_definitions"])
+
+class TestFindDhcpRanges(unittest.TestCase):
+    def test_missing_and_empty_definitions(self):
+        cases = [
+            {
+                "name": "Empty IP list",
+                "ip_definitions": [],
+                "expected": []
+            },
+            {
+                "name": "Missing DHCP",
+                "ip_definitions": [{}],
+                "expected": []
+            },
+            {
+                "name": "Empty DHCP",
+                "ip_definitions": [
+                    {"dhcp": {}}
+                ],
+                "expected": []
+            },
+            {
+                "name": "None DHCP",
+                "ip_definitions": [
+                    {"dhcp": None}
+                ],
+                "expected": []
+            },
+            {
+                "name": "Missing range",
+                "ip_definitions": [{"dhcp": {"host": []}}],
+                "expected": []
+            },
+            {
+                "name": "Empty range list",
+                "ip_definitions": [{"dhcp": {"range": []}}],
+                "expected": []
+            },
+            {
+                "name": "None range",
+                "ip_definitions": [{"dhcp": {"range": None}}],
+                "expected": []
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_ranges(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_dhcp_range_normalization(self):
+        cases = [
+            {
+                "name": "Single DHCP range",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {
+                            "range": {
+                                "@start": "172.22.0.100",
+                                "@end": "172.22.0.150"
+                            }
+                        }
+                    }
+                ],
+                "expected": [
+                    {
+                        "start": "172.22.0.100",
+                        "end": "172.22.0.150"
+                    }
+                ]
+            },
+            {
+                "name": "Multiple ranges",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {
+                            "range": [
+                                {
+                                    "@start": "172.22.0.100",
+                                    "@end": "172.22.0.150"
+                                },
+                                {
+                                    "@start": "172.22.0.160",
+                                    "@end": "172.22.0.200"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "expected": [
+                    {
+                        "start": "172.22.0.100",
+                        "end": "172.22.0.150"
+                    },
+                    {
+                        "start": "172.22.0.160",
+                        "end": "172.22.0.200"
+                    }
+                ]
+            },
+            {
+                "name": "Missing family",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "range": {
+                                "@start": "172.22.0.100",
+                                "@end": "172.22.0.150"
+                            }
+                        }
+                    }
+                ],
+                "expected": [
+                    {
+                        "start": "172.22.0.100",
+                        "end": "172.22.0.150"
+                    }
+                ]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_ranges(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_address_family_filtering(self):
+        cases = [
+            {
+                "name": "IPv6 only",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv6",
+                        "dhcp": {
+                            "range": {
+                                "@start": "fd00::100",
+                                "@end": "fd00::200"
+                            }
+                        }
+                    }
+                ],
+                "expected": []
+            },
+            {
+                "name": "Unknown family",
+                "ip_definitions": [
+                    {
+                        "@family": "unknown"
+                    }
+                ],
+                "expected": []
+            },
+            {
+                "name": "Mixed IPv4 and IPv6",
+                "ip_definitions": [
+                    {
+                        "@family": "ipv4",
+                        "dhcp": {
+                            "range": [
+                                {
+                                    "@start": "172.22.0.100",
+                                    "@end": "172.22.0.150"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "@family": "ipv6",
+                        "dhcp": {
+                            "range": {
+                                "@start": "fd00::100",
+                                "@end": "fd00::200"
+                            }
+                        }
+                    }
+                ],
+                "expected": [
+                    {
+                        'start': '172.22.0.100',
+                        "end": "172.22.0.150"
+                    }
+                ]
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                result = find_dhcp_ranges(case["ip_definitions"])
+                self.assertEqual(result, case["expected"])
+
+    def test_invalid_dhcp_range_definitions(self):
+        cases = [
+            {
+                "name": "Missing start address",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "range": {
+                                "@end": "172.22.0.150"
+                            }
+                        }
+                    }
+                ],
+                "expected_exception": KeyError
+            },
+            {
+                "name": "Missing end address",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "range": {
+                                "@start": "172.22.0.100"
+                            }
+                        }
+                    }
+                ],
+                "expected_exception": KeyError
+            },
+            {
+                "name": "Empty range dictionary",
+                "ip_definitions": [
+                    {
+                        "dhcp": {
+                            "range": {}
+                        }
+                    }
+                ],
+                "expected_exception": KeyError
+            }
+        ]
+
+        for case in cases:
+            with self.subTest(name=case["name"]), self.assertRaises(case["expected_exception"]):
+                find_dhcp_ranges(case["ip_definitions"])
 
 if __name__ == "__main__":
     unittest.main()

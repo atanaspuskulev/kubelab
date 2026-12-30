@@ -1,4 +1,5 @@
 import ipaddress
+from collections.abc import Mapping
 
 def external_interface_subnets(
         interfaces,
@@ -194,11 +195,48 @@ def find_ipv4_subnets(ip_definitions):
 
     return ipv4_subnets
 
+def find_dhcp_ranges(ip_definitions):
+    """Extract IPv4 DHCP ranges from libvirt network IP definitions.
+
+    Normalize single and multiple DHCP range definitions into a
+    consistent list for network configuration comparison. Ignore
+    non-IPv4 definitions while preserving order and duplicates.
+
+    Args:
+        ip_definitions (list[dict]): Parsed libvirt network IP
+            definitions. Missing address family defaults to IPv4.
+
+    Returns:
+        list[dict]: DHCP ranges containing start and end addresses.
+
+    Raises:
+        KeyError: If a DHCP range is missing its start or end address.
+    """
+    
+    ranges = []
+
+    for ip in ip_definitions:
+        ip_family = ip.get('@family', 'ipv4')
+        
+        if ip_family != 'ipv4':
+            continue
+
+        dhcp = ip.get('dhcp') or {}
+        entries = dhcp.get('range', [])
+
+        for entry in ([entries] if isinstance(entries, Mapping) else entries or []):
+            ranges.append({
+                "start": entry["@start"],
+                "end": entry["@end"]
+            })
+
+    return ranges
 class FilterModule:
     def filters(self):
         return {
             "external_interface_subnets": external_interface_subnets,
             "verify_gateway_address": verify_gateway_address,
             "external_route_subnets": external_route_subnets,
-            "find_ipv4_subnets": find_ipv4_subnets
+            "find_ipv4_subnets": find_ipv4_subnets,
+            "find_dhcp_ranges": find_dhcp_ranges
         }
