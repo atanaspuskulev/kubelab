@@ -9,3 +9,22 @@
   loop: "{{ existing_kubelab_networks }}"
   loop_control:
     label: "{{ item.name }}"
+
+- name: Validate Kubelab network UUID consistency
+  ansible.builtin.assert:
+    that:
+      - current_networks | length == 1
+      - item.uuid == current_networks[0].uuid
+    fail_msg: >-
+      Network '{{ item.name }}' has inconsistent current
+      and persistent network identities.
+  vars:
+    current_networks: >-
+      {{
+        existing_kubelab_networks
+        | selectattr('name', 'equalto', item.name)
+        | list
+      }}
+  loop: "{{ existing_kubelab_persistent_networks }}"
+  loop_control:
+    label: "{{ item.name }}"

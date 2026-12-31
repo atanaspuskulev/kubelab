@@ -9,6 +9,7 @@
     - bridge_cases.yml
     - subnet_cases.yml
     - configuration_cases.yml
+    - lifecycle_cases.yml
 
   tasks:
     - name: Execute network normalization test cases
@@ -99,6 +100,13 @@
     - name: Run network configuration test cases
       ansible.builtin.include_tasks: tasks/run_configuration_case.yml
       loop: "{{ configuration_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"
+
+    - name: Run network lifecycle test cases
+      ansible.builtin.include_tasks: tasks/run_lifecycle_case.yml
+      loop: "{{ lifecycle_cases }}"
       loop_control:
         loop_var: test_case
         label: "{{ test_case.name }}"

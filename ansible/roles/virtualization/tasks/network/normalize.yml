@@ -14,9 +14,9 @@
           'bridge_mac': (item.network.mac | default({}, true)).get('@address', none),
           'mode': (item.network.forward | default({}, true)).get('@mode', 'isolated'),
           'ip_definitions': ip_definitions,
-          'subnets': ipv4_subnets | from_yaml,
-          'dhcp_ranges': dhcp_ranges | from_yaml,
-          'dhcp_hosts': dhcp_hosts | from_yaml,
+          'subnets': ipv4_subnets,
+          'dhcp_ranges': dhcp_ranges,
+          'dhcp_hosts': dhcp_hosts,
           'metadata': item.network.metadata | default({}, true),
           'subnets': ipv4_subnets,
           'managed_by_kubelab': (

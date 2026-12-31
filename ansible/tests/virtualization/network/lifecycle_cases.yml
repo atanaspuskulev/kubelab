@@ -1,0 +1,49 @@
+---
+lifecycle_cases:
+  - name: No existing Kubelab network
+    current_networks: []
+    persistent_networks: []
+    persistent_names: []
+    expected_success: true
+
+  - name: Existing persistent network with matching UUID
+    current_networks:
+      - name: kubelab
+        uuid: uuid-a
+    persistent_networks:
+      - name: kubelab
+        uuid: uuid-a
+    persistent_names:
+      - kubelab
+    expected_success: true
+
+  - name: Existing transient network
+    current_networks:
+      - name: kubelab
+        uuid: uuid-a
+    persistent_networks: []
+    persistent_names: []
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab network persistence
+
+  - name: Current and persistent UUID mismatch
+    current_networks:
+      - name: kubelab
+        uuid: uuid-a
+    persistent_networks:
+      - name: kubelab
+        uuid: uuid-b
+    persistent_names:
+      - kubelab
+    expected_success: false
+    expected_failed_task: Validate Kubelab network UUID consistency
+
+  - name: Persistent definition without current definition
+    current_networks: []
+    persistent_networks:
+      - name: kubelab
+        uuid: uuid-a
+    persistent_names:
+      - kubelab
+    expected_success: false
+    expected_failed_task: Validate Kubelab network UUID consistency

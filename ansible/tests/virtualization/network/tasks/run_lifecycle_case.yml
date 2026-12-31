@@ -1,0 +1,45 @@
+---
+- name: Prepare network lifecycle test
+  ansible.builtin.set_fact:
+    existing_kubelab_networks: "{{ test_case.current_networks }}"
+    existing_kubelab_persistent_networks: "{{ test_case.persistent_networks }}"
+    libvirt_network_states:
+      persistent: "{{ test_case.persistent_names }}"
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Execute network lifecycle validation
+  block:
+    - name: Run network lifecycle validator
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/validate/lifecycle.yml"
+
+  rescue:
+    - name: Record lifecycle validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+        validation_failed_result: "{{ ansible_failed_result }}"
+
+- name: Verify lifecycle validation outcome
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected validation outcome for '{{ test_case.name }}'.
+
+- name: Verify expected lifecycle validation failure
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+      - validation_failed_result.results is defined
+      - >-
+        validation_failed_result.results
+        | selectattr('failed', 'defined')
+        | selectattr('failed', 'equalto', true)
+        | selectattr('assertion', 'defined')
+        | selectattr('evaluated_to', 'defined')
+        | selectattr('evaluated_to', 'equalto', false)
+        | list
+        | length > 0
+  when: not test_case.expected_success
