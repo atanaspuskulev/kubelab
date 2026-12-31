@@ -11,6 +11,6 @@
     fail_msg: >-
       Network '{{ item.name }}' has structural configuration drift.
       Automatic structural reconfiguration is not supported.
-  loop: "{{ existing_kubelab_networks }}"
+  loop: "{{ networks_to_validate }}"
   loop_control:
     label: "{{ item.name }}"

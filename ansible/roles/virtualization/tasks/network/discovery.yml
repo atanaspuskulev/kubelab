@@ -168,8 +168,10 @@
 
 - name: Validate current network configuration
   ansible.builtin.import_tasks: network/validate/configuration.yml
+  vars:
+    networks_to_validate: "{{ existing_kubelab_networks }}"
 
 - name: Validate persistent network configuration
   ansible.builtin.import_tasks: network/validate/configuration.yml
   vars:
-    existing_kubelab_networks: "{{ existing_kubelab_persistent_networks }}"
+    networks_to_validate: "{{ existing_kubelab_persistent_networks }}"

@@ -1,0 +1,61 @@
+---
+- name: Prepare network configuration test
+  ansible.builtin.set_fact:
+    kubelab:
+      virtualization:
+        network:
+          name: kubelab
+          mode: nat
+          bridge: virbr-kubelab
+          gateway: "172.22.0.1"
+          prefix: 24
+    kubelab_subnet: "172.22.0.0/24"
+    existing_kubelab_networks:
+      - name: kubelab
+        mode: nat
+        bridge: virbr-kubelab
+        ip_definitions:
+          - "@address": "172.22.0.1"
+            "@prefix": "24"
+        subnets:
+          - "172.22.0.0/24"
+    validation_success: true
+    validation_failed_task: ""
+
+- name: Execute network configuration validation
+  block:
+    - name: Run network configuration validator
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/validate/configuration.yml"
+      vars:
+        networks_to_validate: "{{ [test_case.network] }}"
+
+  rescue:
+    - name: Record configuration validation failure
+      ansible.builtin.set_fact:
+        validation_success: false
+        validation_failed_task: "{{ ansible_failed_task.name }}"
+        validation_failed_result: "{{ ansible_failed_result }}"
+
+- name: Verify configuration validation outcome
+  ansible.builtin.assert:
+    that:
+      - validation_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected validation outcome for '{{ test_case.name }}'.
+
+- name: Verify expected configuration validation failure
+  ansible.builtin.assert:
+    that:
+      - validation_failed_task == test_case.expected_failed_task
+      - validation_failed_result.results is defined
+      - >-
+        validation_failed_result.results
+        | selectattr('failed', 'defined')
+        | selectattr('failed', 'equalto', true)
+        | selectattr('assertion', 'defined')
+        | selectattr('evaluated_to', 'defined')
+        | selectattr('evaluated_to', 'equalto', false)
+        | list
+        | length > 0
+  when: not test_case.expected_success

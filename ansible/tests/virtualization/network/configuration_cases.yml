@@ -1,0 +1,26 @@
+---
+configuration_cases:
+  - name: Valid network structure
+    network:
+      name: kubelab
+      mode: nat
+      bridge: virbr-kubelab
+      ip_definitions:
+        - "@address": "172.22.0.1"
+          "@prefix": "24"
+      subnets:
+        - "172.22.0.0/24"
+    expected_success: true
+
+  - name: Persistent network with incorrect subnet
+    network:
+      name: kubelab
+      mode: nat
+      bridge: virbr-kubelab
+      ip_definitions:
+        - "@address": "172.22.0.1"
+          "@prefix": "16"
+      subnets:
+        - "172.22.0.0/16"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab network structure
