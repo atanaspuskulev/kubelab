@@ -53,3 +53,62 @@ config_test_cases:
     config:
       virtualization: {}
 
+  - name: Bridge name with maximum valid length
+    expected_success: true
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': 'virbr-klab-test'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Bridge name exceeds maximum length
+    expected_success: false
+    expected_failed_task: Validate Linux bridge name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': 'virbr-klab-test1'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Bridge name contains whitespace
+    expected_success: false
+    expected_failed_task: Validate Linux bridge name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': 'virbr kubelab'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Bridge name contains invalid separator
+    expected_success: false
+    expected_failed_task: Validate Linux bridge name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': 'virbr/kubelab'}
+          }
+        }, recursive=true)
+      }}
+
+  - name: Bridge name contains non-ASCII characters
+    expected_success: false
+    expected_failed_task: Validate Linux bridge name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'network': {'bridge': 'virbr-клаб'}
+          }
+        }, recursive=true)
+      }}
+

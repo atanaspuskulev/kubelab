@@ -51,6 +51,14 @@
           Network configuration contains invalid property types 
           or empty mandatory values.
 
+    - name: Validate Linux bridge name
+      ansible.builtin.assert:
+        that:
+          - kubelab_network.bridge is match('^[a-zA-Z0-9_-]{1,15}\Z')
+        fail_msg: >-
+          Bridge name must contain between 1 and 15 ASCII characters,
+          using only letters, digits, underscores and hyphens.
+          
     - name: Validate network property constraints
       ansible.builtin.assert:
         that:
