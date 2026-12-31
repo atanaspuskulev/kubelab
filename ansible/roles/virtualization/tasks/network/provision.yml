@@ -1,0 +1,118 @@
+---
+- name: Define Kubelab network if missing
+  when: existing_kubelab_networks | length == 0
+  become: true
+  block:
+    - name: Create temp network definition file
+      ansible.builtin.tempfile:
+        state: file
+        suffix: ".xml"
+      register: kubelab_network_definition_tmp_file
+
+    - name: Render Kubelab network definition file
+      ansible.builtin.template:
+        src: network/network.xml.j2
+        dest: "{{ kubelab_network_definition_tmp_file.path }}"
+        mode: "0600"
+
+    - name: Define Kubelab libvirt network
+      ansible.builtin.command:
+        argv:
+          - virsh
+          - -c
+          - qemu:///system
+          - net-define
+          - "{{ kubelab_network_definition_tmp_file.path }}"
+
+  always:
+    - name: Remove temp network definitions file
+      ansible.builtin.file:
+        path: "{{ kubelab_network_definition_tmp_file.path }}"
+        state: absent
+      when:
+        - kubelab_network_definition_tmp_file is defined
+        - kubelab_network_definition_tmp_file.path is defined
+
+- name: Rediscover Kubelab network after its definition
+  ansible.builtin.include_tasks: discovery.yml
+
+- name: Verify Kubelab network definition
+  ansible.builtin.assert:
+    that:
+      - existing_kubelab_networks | length == 1
+      - existing_kubelab_persistent_networks | length == 1
+      - existing_kubelab_persistent_networks[0].uuid is string
+      - existing_kubelab_persistent_networks[0].uuid | length > 0
+    fail_msg: >-
+      Kubelab network '{{  kubelab.virtualization.network.name }}'
+      could not be verified after definition.
+
+- name: Report Kubelab network UUID replacement
+  ansible.builtin.debug:
+    msg: >-
+      Network '{{ network_name }}' ownership and configuration verified.
+      Updating recorded UUID from '{{ owned_networks[network_name].uuid }}'
+      to '{{ existing_kubelab_persistent_networks[0].uuid }}'.
+  vars:
+    network_name: "{{ kubelab.virtualization.network.name }}"
+    owned_networks: "{{ kubelab_state.resources.networks | default({}) }}"
+  when:
+    - network_name in owned_networks
+    - owned_networks[network_name].uuid != existing_kubelab_persistent_networks[0].uuid
+
+- name: Register Kubelab network ownership
+  ansible.builtin.set_fact:
+    kubelab_state: >-
+      {{ 
+        kubelab_state | combine({
+          'resources': {
+            'networks': {
+              kubelab.virtualization.network.name: {
+                'uuid': existing_kubelab_persistent_networks[0].uuid
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+- name: Persist Kubelab state
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/persist_state.yml"
+
+- name: Activate Kubelab network
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - net-start
+      - "{{ kubelab.virtualization.network.name }}"
+  become: true
+  when: kubelab.virtualization.network.name not in libvirt_network_states.active
+
+- name: Enable Kubelab network autostart
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - net-autostart
+      - "{{ kubelab.virtualization.network.name }}"
+  become: true
+  when: kubelab.virtualization.network.name not in libvirt_network_states.autostart
+
+- name: Rediscover provisioned Kubelab network
+  ansible.builtin.include_tasks: discovery.yml
+
+- name: Verify provisioned Kubelab network
+  ansible.builtin.assert:
+    that:
+      - existing_kubelab_networks | length == 1
+      - existing_kubelab_persistent_networks | length == 1
+      - kubelab.virtualization.network.name in libvirt_network_states.active
+      - kubelab.virtualization.network.name in libvirt_network_states.persistent
+      - kubelab.virtualization.network.name in libvirt_network_states.autostart
+      - verified_kubelab_bridge == kubelab.virtualization.network.bridge
+      - kubelab_gateway_verified
+    fail_msg: >-
+      Kubelab network '{{ kubelab.virtualization.network.name }}'
+      did not reach its desired operational state.

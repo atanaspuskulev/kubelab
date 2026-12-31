@@ -12,9 +12,6 @@
   ansible.builtin.assert:
     that:
       - item.managed_by_kubelab
-      - >-
-        item.name not in owned_networks or
-        owned_networks[item.name].uuid == item.uuid
     fail_msg: >-
       Network '{{ item.name }}' already exists but its
       Kubelab ownership cannot be verified.

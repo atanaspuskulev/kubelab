@@ -55,6 +55,8 @@
       vars:
         networks_to_validate: >-
           {{ [valid_network | combine(test_case.overrides)] }}
+        validate_dhcp_ranges: "{{ test_case.validate_dhcp_ranges | default(true) }}"
+        validate_dhcp_hosts: "{{ test_case.validate_dhcp_hosts | default(true) }}"
 
   rescue:
     - name: Record configuration validation failure

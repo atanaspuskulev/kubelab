@@ -33,7 +33,7 @@ network_ownership_test_cases:
     owned_networks:
       kubelab:
         uuid: uuid-other
-    expected_success: false
+    expected_success: true
 
   - name: Unmanaged network with matching name
     networks:

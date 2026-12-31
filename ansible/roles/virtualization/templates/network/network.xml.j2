@@ -1,0 +1,22 @@
+<network>
+    <name>{{ kubelab.virtualization.network.name }}</name>
+    <metadata>
+        <klab:ownership xmlns:klab="urn:kubelab:ownership">
+            <klab:managed-by>kubelab</klab:managed-by>
+        </klab:ownership>
+    </metadata>
+    <forward mode="{{ kubelab.virtualization.network.mode }}" />
+    <bridge name="{{ kubelab.virtualization.network.bridge }}" />
+    <ip 
+        address="{{ kubelab.virtualization.network.gateway }}"
+        prefix="{{ kubelab.virtualization.network.prefix }}">
+        <dhcp>
+{% for range in desired_dhcp_ranges %}
+    <range start="{{ range.start }}" end="{{ range.end }}"/>
+{% endfor %}
+{%  for host in desired_dhcp_hosts %}
+    <host mac="{{ host.mac }}" name="{{ host.name }}" ip="{{ host.ip }}"/>
+{% endfor %}
+        </dhcp>
+    </ip>
+</network>

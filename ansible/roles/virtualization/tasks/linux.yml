@@ -68,20 +68,19 @@
           }}
 
     - name: Persist Kubelab state
-      ansible.builtin.copy:
-        content: "{{ kubelab_state | to_nice_json }}\n"
-        dest: "{{ kubelab_state_file }}"
-        mode: '0600'
-      become: false
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/persist_state.yml"
 
 - name: Prepare desired network configuration
   ansible.builtin.include_tasks: network/configuration_prepare.yml
 
-- name: Debug desired DHCP configuration
-  ansible.builtin.debug:
-    msg:
-      ranges: "{{ desired_dhcp_ranges }}"
-      hosts: "{{ desired_dhcp_hosts }}"
-
 - name: Discover existing network infrastructure
   ansible.builtin.include_tasks: network/discovery.yml
+  vars:
+    validate_dhcp_hosts: false
+
+- name: Reconcile Kubelab DHCP host reservations
+  ansible.builtin.include_tasks: network/reconcile_dhcp.yml
+  when: existing_kubelab_networks | length > 0
+
+- name: Provision Kubelab network
+  ansible.builtin.include_tasks: network/provision.yml

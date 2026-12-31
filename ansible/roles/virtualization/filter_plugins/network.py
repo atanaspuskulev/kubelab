@@ -1,4 +1,5 @@
 import ipaddress
+import re
 from collections.abc import Mapping
 
 def external_interface_subnets(
@@ -271,6 +272,218 @@ def find_dhcp_hosts(ip_definitions):
             })
 
     return hosts
+
+def index_dhcp_hosts(hosts):
+    """Index DHCP host reservations by MAC address.
+
+    Prepare DHCP reservations for configuration comparison using
+    normalized MAC addresses as reservation identifiers.
+
+    Reject missing and duplicate MAC addresses to prevent ambiguous
+    reconciliation operations.
+
+    Args:
+        hosts (list[dict]): Normalized DHCP host reservations.
+
+    Returns:
+        dict[str, dict]: DHCP reservations indexed by lowercase
+            MAC address.
+
+    Raises:
+        ValueError: If a reservation has a missing, invalid or
+            duplicate MAC address.
+    """
+
+    indexed_hosts = {}
+
+    for host in hosts:
+        mac = host.get("mac")
+
+        if (
+            not isinstance(mac, str)
+            or not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", mac)
+        ):
+            raise ValueError(
+                "DHCP host reservation has a missing or invalid MAC address."
+            )
+
+        mac = mac.lower()
+
+        if mac == "00:00:00:00:00:00" or int(mac[:2], 16) & 1:
+            raise ValueError(
+                f"Invalid unicast DHCP host MAC address: {mac}"
+            )
+
+        if mac in indexed_hosts:
+            raise ValueError(
+                f"Duplicate DHCP host MAC address: {mac}"
+            )
+
+        indexed_hosts[mac] = {
+            **host,
+            "mac": mac
+        }
+
+    return indexed_hosts
+
+def plan_dhcp_host_changes(actual_hosts, desired_hosts):
+    """Calculate changes required to reconcile DHCP host reservations.
+
+    Compare actual and desired DHCP reservations by MAC address.
+    Identify reservations that must be added, modified or deleted
+    without modifying either input collection.
+
+    Args:
+        actual_hosts (list[dict]): Discovered DHCP host reservations.
+        desired_hosts (list[dict]): Desired DHCP host reservations.
+
+    Returns:
+        dict[str, list[dict]]: Planned add, modify and delete
+            operations.
+
+    Raises:
+        ValueError: If either collection contains missing,
+            invalid or duplicate MAC addresses.
+    """
+
+    actual = index_dhcp_hosts(actual_hosts)
+    desired = index_dhcp_hosts(desired_hosts)
+
+    actual_ips = index_dhcp_host_ips(actual_hosts)
+    index_dhcp_host_ips(desired_hosts)
+
+    actual_names = index_dhcp_host_names(actual_hosts)
+    index_dhcp_host_names(desired_hosts)
+
+    changes = {
+        "add": [],
+        "modify": [],
+        "delete": []
+    }
+
+    for mac, host in desired.items():
+        if mac not in actual:
+            changes["add"].append(host)
+        elif actual[mac] != host:
+            changes["modify"].append(host)
+
+    for mac, host in actual.items():
+        if mac not in desired:
+            changes["delete"].append(host)
+
+    for operation in ("modify", "add"):
+        for host in changes[operation]:
+            current_ip_owner = actual_ips.get(host["ip"])
+            current_name_owner = actual_names.get(
+                host["name"].lower().rstrip(".")
+            )
+
+            for attribute, value, owner in (
+                ("IP", host["ip"], current_ip_owner),
+                ("name", host["name"], current_name_owner)
+            ):
+                if (
+                    owner is not None
+                    and owner != host["mac"]
+                    and owner in desired
+                ):
+                    raise ValueError(
+                        f"Cannot assign DHCP {attribute} {value} to "
+                        f"{host['mac']}: currently reserved by {owner}."
+                    )
+
+    return changes
+
+def index_dhcp_host_ips(hosts):
+    """Index DHCP reservation IP addresses by their owning MAC.
+
+    Detect ambiguous IPv4 address assignments before planning
+    DHCP reconciliation operations.
+
+    Args:
+        hosts (list[dict]): Normalized DHCP host reservations.
+
+    Returns:
+        dict[str, str]: IPv4 addresses mapped to their owning
+            normalized MAC addresses.
+
+    Raises:
+        ValueError: If a reservation contains an invalid IPv4
+            address or a duplicate IP assignment.
+    """
+
+    indexed_ips = {}
+
+    for mac, host in index_dhcp_hosts(hosts).items():
+        ip = host.get("ip")
+
+        if not isinstance(ip, str):
+            raise ValueError(
+                f"Missing or invalid DHCP host IP address for {mac}"
+            )
+
+        try:
+            ip = str(ipaddress.IPv4Address(ip))
+        except ValueError as exc:
+            raise ValueError(
+                f"Invalid DHCP host IP address for {mac}: {ip}"
+            ) from exc
+
+        if ip in indexed_ips:
+            raise ValueError(
+                f"Duplicate DHCP host IP address: {ip}"
+            )
+
+        indexed_ips[ip] = mac
+
+    return indexed_ips
+
+def index_dhcp_host_names(hosts):
+    """Index DHCP reservation hostnames by their owning MAC.
+
+    Compare hostnames case-insensitively to detect ambiguous
+    reservation identities.
+
+    Args:
+        hosts (list[dict]): Normalized DHCP host reservations.
+
+    Returns:
+        dict[str, str]: Hostnames mapped to normalized MAC addresses.
+
+    Raises:
+        ValueError: If a hostname is missing, invalid or duplicated.
+    """
+
+    indexed_names = {}
+
+    for mac, host in index_dhcp_hosts(hosts).items():
+        name = host.get("name")
+
+        if (
+            not isinstance(name, str)
+            or not name
+            or name != name.strip()
+        ):
+            raise ValueError(
+                f"Missing or invalid DHCP host name for {mac}"
+            )
+
+        name = name.lower().rstrip(".")
+
+        if not name:
+            raise ValueError(
+                f"Invalid DHCP host name for {mac}"
+            )
+
+        if name in indexed_names:
+            raise ValueError(
+                f"Duplicate DHCP host name: {name}"
+            )
+
+        indexed_names[name] = mac
+
+    return indexed_names
+
 class FilterModule:
     def filters(self):
         return {
@@ -279,5 +492,6 @@ class FilterModule:
             "external_route_subnets": external_route_subnets,
             "find_ipv4_subnets": find_ipv4_subnets,
             "find_dhcp_ranges": find_dhcp_ranges,
-            "find_dhcp_hosts": find_dhcp_hosts
+            "find_dhcp_hosts": find_dhcp_hosts,
+            "plan_dhcp_host_changes": plan_dhcp_host_changes
         }

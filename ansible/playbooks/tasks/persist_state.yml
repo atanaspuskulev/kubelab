@@ -1,0 +1,7 @@
+---
+- name: Persist Kubelab state
+  ansible.builtin.copy:
+    content: "{{ kubelab_state | to_nice_json }}\n"
+    dest: "{{ kubelab_state_file }}"
+    mode: "0600"
+  become: false

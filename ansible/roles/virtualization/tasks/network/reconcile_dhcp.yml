@@ -1,0 +1,185 @@
+---
+- name: Prepare Kubelab DHCP reconciliation plans
+  ansible.builtin.set_fact:
+    kubelab_dhcp_current_plan: >-
+      {{
+        existing_kubelab_networks[0].dhcp_hosts
+        | plan_dhcp_host_changes(desired_dhcp_hosts) 
+      }}
+    kubelab_dhcp_persistent_plan: >-
+      {{
+        existing_kubelab_persistent_networks[0].dhcp_hosts
+        | plan_dhcp_host_changes(desired_dhcp_hosts) 
+      }}
+
+- name: Determine whether DHCP reconciliation is required
+  ansible.builtin.set_fact:
+    kubelab_dhcp_reconciliation_required: >-
+      {{
+        (
+          kubelab_dhcp_current_plan.values()
+          | flatten
+          | length > 0
+        )
+        or
+        (
+          kubelab_dhcp_persistent_plan.values()
+          | flatten
+          | length > 0
+        )
+      }}
+
+- name: Discover running libvirt virtual machines
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - list
+      - --name
+  register: kubelab_running_domains
+  changed_when: false
+  become: true
+  when: kubelab_dhcp_reconciliation_required
+
+- name: Discover active virtual machine network attachments
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - domiflist
+      - "{{ item }}"
+  loop: "{{ kubelab_running_domains.stdout_lines | default([]) }}"
+  register: kubelab_active_domain_interfaces
+  changed_when: false
+  become: true
+  environment:
+    LC_ALL: C
+  when: kubelab_dhcp_reconciliation_required
+
+- name: Validate active virtual machine network attachments
+  ansible.builtin.assert:
+    that:
+      - interface_fields | length == 5
+      - >-
+        not (
+          (
+            interface_fields[1] == 'network'
+            and interface_fields[2] == kubelab.virtualization.network.name
+          )
+          or
+          (
+            interface_fields[1] == 'bridge'
+            and interface_fields[2] == kubelab.virtualization.network.bridge
+          )
+        )
+    fail_msg: >-
+      Cannot safely reconcile Kubelab DHCP reservations.
+      Unexpected interface format or active Kubelab network attachment:
+      {{ item }}
+  vars:
+    interface_fields: "{{ item.split() }}"
+  loop: >-
+    {{
+      kubelab_active_domain_interfaces.results
+      | default([])
+      | map(attribute='stdout_lines')
+      | flatten
+      | reject('match', '^\s*$')
+      | reject('match', '^\s*Interface\s+Type\s+Source\s+Model\s+MAC\s*$')
+      | reject('match', '^\s*-+\s*$')
+      | list
+    }}
+  when: kubelab_dhcp_reconciliation_required
+
+- name: Discover Kubelab DHCP leases
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - net-dhcp-leases
+      - "{{ kubelab.virtualization.network.name }}"
+  environment:
+    LC_ALL: C
+  register: kubelab_dhcp_leases
+  changed_when: false
+  become: true
+  when:
+    - kubelab_dhcp_reconciliation_required
+    - kubelab.virtualization.network.name in libvirt_network_states.active
+
+- name: Verify absence of Kubelab DHCP leases
+  ansible.builtin.assert:
+    that:
+      - dhcp_lease_entries | length == 0
+    fail_msg: >-
+      Cannot safely reconcile Kubelab DHCP reservations.
+      Outstanding DHCP leases exist: {{ dhcp_lease_entries }}
+  vars:
+    dhcp_lease_entries: >-
+      {{
+        kubelab_dhcp_leases.stdout_lines
+        | reject('match', '^\s*$')
+        | reject('match', '^\s*Expiry Time\s+MAC address\s+Protocol\s+IP address\s+Hostname\s+Client ID or DUID\s*$')
+        | reject('match', '^\s*-+\s*$')
+        | list
+      }}
+  when:
+    - kubelab_dhcp_reconciliation_required
+    - kubelab.virtualization.network.name in libvirt_network_states.active
+
+- name: Reconcile Kubelab DHCP reservations
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - net-update
+      - "{{ kubelab.virtualization.network.name }}"
+      - "{{ item.0.command }}"
+      - ip-dhcp-host
+      - >-
+        <host mac="{{ item.1.mac | e }}"
+        name="{{ item.1.name | e }}"
+        ip="{{ item.1.ip | e }}"/>
+      - "{{ item.0.scope }}"
+  vars:
+    dhcp_operations:
+      - scope: --config
+        command: delete
+        hosts: "{{ kubelab_dhcp_persistent_plan.delete }}"
+      - scope: --config
+        command: modify
+        hosts: "{{ kubelab_dhcp_persistent_plan.modify }}"
+      - scope: --config
+        command: add-last
+        hosts: "{{ kubelab_dhcp_persistent_plan.add }}"
+      - scope: --live
+        command: delete
+        hosts: "{{ kubelab_dhcp_current_plan.delete }}"
+      - scope: --live
+        command: modify
+        hosts: "{{ kubelab_dhcp_current_plan.modify }}"
+      - scope: --live
+        command: add-last
+        hosts: "{{ kubelab_dhcp_current_plan.add }}"
+  loop: "{{ dhcp_operations | subelements('hosts') }}"
+  loop_control:
+    label: >-
+      {{ item.0.scope }} {{ item.0.command }}
+      {{ item.1.name }} ({{ item.1.ip }})
+  become: true
+  when:
+    - kubelab_dhcp_reconciliation_required
+    - >-
+      item.0.scope == '--config'
+      or kubelab.virtualization.network.name in libvirt_network_states.active
+
+- name: Verify reconciled Kubelab network configuration
+  ansible.builtin.include_tasks: discovery.yml
+  vars:
+    validate_dhcp_ranges: true
+    validate_dhcp_hosts: true
+  when: kubelab_dhcp_reconciliation_required

@@ -26,6 +26,7 @@
   loop: "{{ networks_to_validate }}"
   loop_control:
     label: "{{ item.name }}"
+  when: validate_dhcp_ranges | default(true) | bool
 
 - name: Validate existing Kubelab DHCP hosts
   ansible.builtin.assert:
@@ -40,3 +41,4 @@
   loop: "{{ networks_to_validate }}"
   loop_control:
     label: "{{ item.name }}"
+  when: validate_dhcp_hosts | default(true) | bool

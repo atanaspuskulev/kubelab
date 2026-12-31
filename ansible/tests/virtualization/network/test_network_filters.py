@@ -1,4 +1,5 @@
 import unittest
+from copy import deepcopy
 
 from roles.virtualization.filter_plugins.network import (
     external_interface_subnets,
@@ -6,7 +7,11 @@ from roles.virtualization.filter_plugins.network import (
     external_route_subnets,
     find_ipv4_subnets,
     find_dhcp_ranges,
-    find_dhcp_hosts
+    find_dhcp_hosts,
+    index_dhcp_hosts,
+    plan_dhcp_host_changes,
+    index_dhcp_host_ips,
+    index_dhcp_host_names
 )
 
 class TestExternalInterfaceSubnets(unittest.TestCase):
@@ -1694,6 +1699,717 @@ class TestFindDhcpHosts(unittest.TestCase):
         result = find_dhcp_hosts(ip_definitions)
 
         self.assertEqual(result, expected)
+
+class TestIndexDhcpHosts(unittest.TestCase):
+
+    def setUp(self):
+        self.control_plane = {
+            "name": "control-plane-1",
+            "mac": "52:54:00:00:00:10",
+            "ip": "172.22.0.10"
+        }
+
+        self.worker = {
+            "name": "worker-1",
+            "mac": "52:54:00:00:00:11",
+            "ip": "172.22.0.11"
+        }
+
+    def test_empty_hosts(self):
+        self.assertEqual(index_dhcp_hosts([]), {})
+
+    def test_multiple_hosts(self):
+        hosts = [self.control_plane, self.worker]
+
+        expected = {
+            self.control_plane["mac"]: self.control_plane,
+            self.worker["mac"]: self.worker
+        }
+
+        self.assertEqual(index_dhcp_hosts(hosts), expected)
+
+    def test_uppercase_mac(self):
+        host = {
+            **self.worker,
+            "mac": "52:54:AB:CD:EF:11"
+        }
+
+        expected = {
+            "52:54:ab:cd:ef:11": {
+                **host,
+                "mac": "52:54:ab:cd:ef:11"
+            }
+        }
+
+        self.assertEqual(index_dhcp_hosts([host]), expected)
+
+    def test_duplicate_mac(self):
+        hosts = [
+            self.worker,
+            {
+                **self.worker,
+                "name": "worker-2",
+                "ip": "172.22.0.12"
+            }
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            index_dhcp_hosts(hosts)
+
+    def test_duplicate_mac_different_case(self):
+        hosts = [
+            {
+                **self.worker,
+                "mac": "52:54:AB:CD:EF:11"
+            },
+            {
+                **self.control_plane,
+                "mac": "52:54:ab:cd:ef:11"
+            }
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            index_dhcp_hosts(hosts)
+
+    def test_missing_mac(self):
+        host = {
+            "name": "worker-1",
+            "ip": "172.22.0.11"
+        }
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            index_dhcp_hosts([host])
+
+    def test_null_mac(self):
+        host = {**self.worker, "mac": None}
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            index_dhcp_hosts([host])
+
+    def test_empty_mac(self):
+        host = {**self.worker, "mac": ""}
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            index_dhcp_hosts([host])
+
+    def test_whitespace_mac(self):
+        host = {**self.worker, "mac": "   "}
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            index_dhcp_hosts([host])
+
+    def test_non_string_mac(self):
+        host = {**self.worker, "mac": 12345}
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            index_dhcp_hosts([host])
+
+    def test_input_remains_unchanged(self):
+        hosts = [
+            {
+                **self.worker,
+                "mac": "52:54:AB:CD:EF:11"
+            }
+        ]
+
+        original = deepcopy(hosts)
+
+        result = index_dhcp_hosts(hosts)
+
+        self.assertEqual(hosts, original)
+
+        result["52:54:ab:cd:ef:11"]["ip"] = "172.22.0.99"
+
+        self.assertEqual(hosts, original)
+
+    def test_malformed_mac_addresses(self):
+        addresses = [
+            "invalid-mac",
+            "52:54:00:00:00",
+            "52:54:00:00:00:11:22",
+            "52:54:00:00:00:GG",
+            "52-54-00-00-00-11",
+            " 52:54:00:00:00:11",
+            "52:54:00:00:00:11 "
+        ]
+
+        for mac in addresses:
+            with self.subTest(mac=mac):
+                host = {**self.worker, "mac": mac}
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "missing or invalid MAC address"
+                ):
+                    index_dhcp_hosts([host])
+
+    def test_invalid_unicast_mac_addresses(self):
+        addresses = [
+            "00:00:00:00:00:00",
+            "01:00:5e:00:00:01",
+            "33:33:00:00:00:01",
+            "ff:ff:ff:ff:ff:ff"
+        ]
+
+        for mac in addresses:
+            with self.subTest(mac=mac):
+                host = {**self.worker, "mac": mac}
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Invalid unicast DHCP host MAC address"
+                ):
+                    index_dhcp_hosts([host])
+
+    def test_valid_unicast_mac_addresses(self):
+        addresses = [
+            "02:00:00:00:00:01",
+            "00:11:22:33:44:55",
+            "52:54:00:00:00:11"
+        ]
+
+        for mac in addresses:
+            with self.subTest(mac=mac):
+                host = {**self.worker, "mac": mac}
+
+                self.assertEqual(
+                    index_dhcp_hosts([host]),
+                    {mac: host}
+                )
+
+class TestPlanDhcpHostChanges(unittest.TestCase):
+
+    def setUp(self):
+        self.control_plane = {
+            "name": "control-plane-1",
+            "mac": "52:54:00:00:00:10",
+            "ip": "172.22.0.10"
+        }
+
+        self.worker = {
+            "name": "worker-1",
+            "mac": "52:54:00:00:00:11",
+            "ip": "172.22.0.11"
+        }
+
+    def test_empty_configuration(self):
+        self.assertEqual(
+            plan_dhcp_host_changes([], []),
+            {"add": [], "modify": [], "delete": []}
+        )
+
+    def test_identical_configuration(self):
+        hosts = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(hosts, hosts),
+            {"add": [], "modify": [], "delete": []}
+        )
+
+    def test_reordered_reservations(self):
+        actual = [self.worker, self.control_plane]
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [], "modify": [], "delete": []}
+        )
+
+    def test_missing_reservation(self):
+        actual = [self.control_plane]
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [self.worker], "modify": [], "delete": []}
+        )
+
+    def test_unexpected_reservation(self):
+        actual = [self.control_plane, self.worker]
+        desired = [self.control_plane]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [], "modify": [], "delete": [self.worker]}
+        )
+
+    def test_incorrect_ip(self):
+        actual = [
+            self.control_plane,
+            {**self.worker, "ip": "172.22.0.50"}
+        ]
+
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [], "modify": [self.worker], "delete": []}
+        )
+
+    def test_incorrect_hostname(self):
+        actual = [
+            self.control_plane,
+            {**self.worker, "name": "unexpected-worker"}
+        ]
+
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [], "modify": [self.worker], "delete": []}
+        )
+
+    def test_changed_mac(self):
+        old_worker = {
+            **self.worker,
+            "mac": "52:54:00:00:00:99"
+        }
+
+        actual = [self.control_plane, old_worker]
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {
+                "add": [self.worker],
+                "modify": [],
+                "delete": [old_worker]
+            }
+        )
+
+    def test_mac_case_difference(self):
+        actual = [
+            {**self.worker, "mac": "52:54:AB:CD:EF:11"}
+        ]
+
+        desired = [
+            {**self.worker, "mac": "52:54:ab:cd:ef:11"}
+        ]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {"add": [], "modify": [], "delete": []}
+        )
+
+    def test_combined_changes(self):
+        unexpected_host = {
+            "name": "unexpected-worker",
+            "mac": "52:54:00:00:00:99",
+            "ip": "172.22.0.99"
+        }
+
+        actual = [
+            {**self.control_plane, "ip": "172.22.0.50"},
+            unexpected_host
+        ]
+
+        desired = [self.control_plane, self.worker]
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, desired),
+            {
+                "add": [self.worker],
+                "modify": [self.control_plane],
+                "delete": [unexpected_host]
+            }
+        )
+
+    def test_duplicate_actual_mac(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            plan_dhcp_host_changes(
+                [self.worker, self.worker],
+                [self.worker]
+            )
+
+    def test_duplicate_desired_mac(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            plan_dhcp_host_changes(
+                [self.worker],
+                [self.worker, self.worker]
+            )
+
+    def test_missing_actual_mac(self):
+        actual = [{**self.worker, "mac": None}]
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            plan_dhcp_host_changes(actual, [self.worker])
+
+    def test_missing_desired_mac(self):
+        desired = [{**self.worker, "mac": None}]
+
+        with self.assertRaisesRegex(ValueError, "missing or invalid"):
+            plan_dhcp_host_changes([self.worker], desired)
+
+    def test_inputs_remain_unchanged(self):
+        actual = [{**self.worker, "ip": "172.22.0.50"}]
+        desired = [self.worker]
+
+        original_actual = deepcopy(actual)
+        original_desired = deepcopy(desired)
+
+        changes = plan_dhcp_host_changes(actual, desired)
+
+        self.assertEqual(actual, original_actual)
+        self.assertEqual(desired, original_desired)
+
+        changes["modify"][0]["ip"] = "172.22.0.99"
+
+        self.assertEqual(actual, original_actual)
+        self.assertEqual(desired, original_desired)
+
+    def test_duplicate_actual_hostname(self):
+        actual = [
+            self.control_plane,
+            {**self.worker, "name": self.control_plane["name"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host name"):
+            plan_dhcp_host_changes(
+                actual,
+                [self.control_plane, self.worker]
+            )
+
+    def test_duplicate_desired_hostname(self):
+        desired = [
+            self.control_plane,
+            {**self.worker, "name": self.control_plane["name"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host name"):
+            plan_dhcp_host_changes(
+                [self.control_plane, self.worker],
+                desired
+            )
+
+    def test_hostname_swap(self):
+        actual = [self.control_plane, self.worker]
+
+        desired = [
+            {**self.control_plane, "name": self.worker["name"]},
+            {**self.worker, "name": self.control_plane["name"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+    def test_dependent_hostname_change(self):
+        actual = [self.control_plane, self.worker]
+
+        desired = [
+            {**self.control_plane, "name": self.worker["name"]},
+            {**self.worker, "name": "worker-2"}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+    def test_modify_reusing_deleted_reservation_hostname(self):
+        actual = [self.control_plane, self.worker]
+
+        modified_worker = {
+            **self.worker,
+            "name": self.control_plane["name"]
+        }
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, [modified_worker]),
+            {
+                "add": [],
+                "modify": [modified_worker],
+                "delete": [self.control_plane]
+            }
+        )
+
+    def test_add_using_hostname_of_retained_reservation(self):
+        actual = [self.worker]
+
+        desired = [
+            {**self.worker, "name": "worker-2"},
+            {**self.control_plane, "name": "WORKER-1."}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+class TestIndexDhcpHostIps(unittest.TestCase):
+
+    def setUp(self):
+        self.control_plane = {
+            "name": "control-plane-1",
+            "mac": "52:54:00:00:00:10",
+            "ip": "172.22.0.10"
+        }
+
+        self.worker = {
+            "name": "worker-1",
+            "mac": "52:54:00:00:00:11",
+            "ip": "172.22.0.11"
+        }
+
+    def test_empty_hosts(self):
+        self.assertEqual(index_dhcp_host_ips([]), {})
+
+    def test_multiple_hosts(self):
+        hosts = [self.control_plane, self.worker]
+
+        expected = {
+            "172.22.0.10": "52:54:00:00:00:10",
+            "172.22.0.11": "52:54:00:00:00:11"
+        }
+
+        self.assertEqual(index_dhcp_host_ips(hosts), expected)
+
+    def test_uppercase_mac(self):
+        host = {
+            **self.worker,
+            "mac": "52:54:AB:CD:EF:11"
+        }
+
+        self.assertEqual(
+            index_dhcp_host_ips([host]),
+            {"172.22.0.11": "52:54:ab:cd:ef:11"}
+        )
+
+    def test_duplicate_ip(self):
+        hosts = [
+            self.control_plane,
+            {
+                **self.worker,
+                "ip": self.control_plane["ip"]
+            }
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host IP"):
+            index_dhcp_host_ips(hosts)
+
+    def test_missing_ip(self):
+        host = {
+            "name": "worker-1",
+            "mac": self.worker["mac"]
+        }
+
+        with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+            index_dhcp_host_ips([host])
+
+    def test_null_ip(self):
+        host = {**self.worker, "ip": None}
+
+        with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+            index_dhcp_host_ips([host])
+
+    def test_non_string_ip(self):
+        host = {**self.worker, "ip": 12345}
+
+        with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+            index_dhcp_host_ips([host])
+
+    def test_invalid_ipv4_addresses(self):
+        addresses = [
+            "",
+            " ",
+            "invalid",
+            "172.22.0.256",
+            "172.22.0.11/24",
+            "2001:db8::1"
+        ]
+
+        for ip in addresses:
+            with self.subTest(ip=ip):
+                host = {**self.worker, "ip": ip}
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Invalid DHCP host IP"
+                ):
+                    index_dhcp_host_ips([host])
+
+    def test_duplicate_mac(self):
+        hosts = [
+            self.worker,
+            {**self.worker, "ip": "172.22.0.12"}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host MAC"):
+            index_dhcp_host_ips(hosts)
+
+    def test_input_remains_unchanged(self):
+        hosts = [self.control_plane, self.worker]
+        original = deepcopy(hosts)
+
+        index_dhcp_host_ips(hosts)
+
+        self.assertEqual(hosts, original)
+
+    def test_duplicate_actual_ip(self):
+        actual = [
+            self.control_plane,
+            {**self.worker, "ip": self.control_plane["ip"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host IP"):
+            plan_dhcp_host_changes(
+                actual,
+                [self.control_plane, self.worker]
+            )
+
+    def test_duplicate_desired_ip(self):
+        desired = [
+            self.control_plane,
+            {**self.worker, "ip": self.control_plane["ip"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host IP"):
+            plan_dhcp_host_changes(
+                [self.control_plane, self.worker],
+                desired
+            )
+
+    def test_ip_swap(self):
+        actual = [self.control_plane, self.worker]
+
+        desired = [
+            {**self.control_plane, "ip": self.worker["ip"]},
+            {**self.worker, "ip": self.control_plane["ip"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+    def test_dependent_ip_change(self):
+        actual = [self.control_plane, self.worker]
+
+        desired = [
+            {**self.control_plane, "ip": self.worker["ip"]},
+            {**self.worker, "ip": "172.22.0.50"}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+    def test_modify_reusing_deleted_reservation_ip(self):
+        actual = [self.control_plane, self.worker]
+
+        modified_worker = {
+            **self.worker,
+            "ip": self.control_plane["ip"]
+        }
+
+        self.assertEqual(
+            plan_dhcp_host_changes(actual, [modified_worker]),
+            {
+                "add": [],
+                "modify": [modified_worker],
+                "delete": [self.control_plane]
+            }
+        )
+
+    def test_add_using_ip_of_retained_reservation(self):
+        actual = [self.worker]
+
+        desired = [
+            {**self.worker, "ip": "172.22.0.50"},
+            {**self.control_plane, "ip": self.worker["ip"]}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "currently reserved"):
+            plan_dhcp_host_changes(actual, desired)
+
+
+class TestIndexDhcpHostNames(unittest.TestCase):
+
+    def setUp(self):
+        self.control_plane = {
+            "name": "control-plane-1",
+            "mac": "52:54:00:00:00:10",
+            "ip": "172.22.0.10"
+        }
+
+        self.worker = {
+            "name": "worker-1",
+            "mac": "52:54:00:00:00:11",
+            "ip": "172.22.0.11"
+        }
+
+    def test_empty_hosts(self):
+        self.assertEqual(index_dhcp_host_names([]), {})
+
+    def test_multiple_hosts(self):
+        self.assertEqual(
+            index_dhcp_host_names([self.control_plane, self.worker]),
+            {
+                "control-plane-1": self.control_plane["mac"],
+                "worker-1": self.worker["mac"]
+            }
+        )
+
+    def test_hostname_normalization(self):
+        for name in ("worker-1", "WORKER-1", "worker-1."):
+            with self.subTest(name=name):
+                host = {**self.worker, "name": name}
+
+                self.assertEqual(
+                    index_dhcp_host_names([host]),
+                    {"worker-1": self.worker["mac"]}
+                )
+
+    def test_duplicate_hostnames(self):
+        for name in ("worker-1", "WORKER-1", "worker-1."):
+            with self.subTest(name=name):
+                hosts = [
+                    self.worker,
+                    {**self.control_plane, "name": name}
+                ]
+
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "Duplicate DHCP host name"
+                ):
+                    index_dhcp_host_names(hosts)
+
+    def test_missing_hostname(self):
+        host = {
+            "mac": self.worker["mac"],
+            "ip": self.worker["ip"]
+        }
+
+        with self.assertRaisesRegex(ValueError, "Missing or invalid"):
+            index_dhcp_host_names([host])
+
+    def test_invalid_hostnames(self):
+        names = [
+            None,
+            123,
+            "",
+            " ",
+            " worker-1",
+            "worker-1 ",
+            ".",
+            "..."
+        ]
+
+        for name in names:
+            with self.subTest(name=name):
+                host = {**self.worker, "name": name}
+
+                with self.assertRaisesRegex(ValueError, "invalid|Invalid"):
+                    index_dhcp_host_names([host])
+
+    def test_duplicate_mac(self):
+        hosts = [
+            self.worker,
+            {**self.worker, "name": "worker-2"}
+        ]
+
+        with self.assertRaisesRegex(ValueError, "Duplicate DHCP host MAC"):
+            index_dhcp_host_names(hosts)
+
+    def test_inputs_remain_unchanged(self):
+        hosts = [{**self.worker, "name": "WORKER-1."}]
+        original = deepcopy(hosts)
+
+        index_dhcp_host_names(hosts)
+
+        self.assertEqual(hosts, original)
 
 if __name__ == "__main__":
     unittest.main()
