@@ -1,22 +1,33 @@
 ---
+valid_network:
+  name: kubelab
+  mode: nat
+  bridge: virbr-kubelab
+  ip_definitions:
+    - "@address": "172.22.0.1"
+      "@prefix": "24"
+  subnets:
+    - "172.22.0.0/24"
+  dhcp_ranges:
+    - start: "172.22.0.100"
+      end: "172.22.0.200"
+  dhcp_hosts:
+    - &control_plane
+      name: control-plane-1
+      mac: "52:54:00:00:00:10"
+      ip: "172.22.0.10"
+    - &worker
+      name: worker-1
+      mac: "52:54:00:00:00:11"
+      ip: "172.22.0.11"
+
 configuration_cases:
-  - name: Valid network structure
-    network:
-      name: kubelab
-      mode: nat
-      bridge: virbr-kubelab
-      ip_definitions:
-        - "@address": "172.22.0.1"
-          "@prefix": "24"
-      subnets:
-        - "172.22.0.0/24"
+  - name: Valid network configuration
+    overrides: {}
     expected_success: true
 
   - name: Persistent network with incorrect subnet
-    network:
-      name: kubelab
-      mode: nat
-      bridge: virbr-kubelab
+    overrides:
       ip_definitions:
         - "@address": "172.22.0.1"
           "@prefix": "16"
@@ -24,3 +35,117 @@ configuration_cases:
         - "172.22.0.0/16"
     expected_success: false
     expected_failed_task: Validate existing Kubelab network structure
+
+  - name: Incorrect DHCP range start
+    overrides:
+      dhcp_ranges:
+        - start: "172.22.0.50"
+          end: "172.22.0.200"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP ranges
+
+  - name: Incorrect DHCP range end
+    overrides:
+      dhcp_ranges:
+        - start: "172.22.0.100"
+          end: "172.22.0.250"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP ranges
+
+  - name: Missing DHCP range
+    overrides:
+      dhcp_ranges: []
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP ranges
+
+  - name: Additional DHCP range
+    overrides:
+      dhcp_ranges:
+        - start: "172.22.0.100"
+          end: "172.22.0.200"
+        - start: "172.22.0.210"
+          end: "172.22.0.250"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP ranges
+
+  - name: Reordered DHCP host reservations
+    overrides:
+      dhcp_hosts:
+        - *worker
+        - *control_plane
+    expected_success: true
+
+  - name: Incorrect DHCP host IP
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - name: worker-1
+          mac: "52:54:00:00:00:11"
+          ip: "172.22.0.15"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Incorrect DHCP host MAC
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - name: worker-1
+          mac: "52:54:00:00:00:99"
+          ip: "172.22.0.11"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Incorrect DHCP host name
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - name: unexpected-worker
+          mac: "52:54:00:00:00:11"
+          ip: "172.22.0.11"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Missing DHCP host reservation
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Additional DHCP host reservation
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - *worker
+        - name: unexpected-worker
+          mac: "52:54:00:00:00:99"
+          ip: "172.22.0.99"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Duplicate DHCP host reservation
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - *worker
+        - *worker
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: Duplicate reservation replacing expected host
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - *control_plane
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts
+
+  - name: DHCP host with missing MAC
+    overrides:
+      dhcp_hosts:
+        - *control_plane
+        - name: worker-1
+          mac: null
+          ip: "172.22.0.11"
+    expected_success: false
+    expected_failed_task: Validate existing Kubelab DHCP hosts

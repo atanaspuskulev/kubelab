@@ -14,3 +14,29 @@
   loop: "{{ networks_to_validate }}"
   loop_control:
     label: "{{ item.name }}"
+
+- name: Validate existing Kubelab DHCP ranges
+  ansible.builtin.assert:
+    that:
+      - item.dhcp_ranges == desired_dhcp_ranges
+    fail_msg: >-
+      Network '{{ item.name }}' has DHCP range configuration drift.
+      Expected: {{ desired_dhcp_ranges }}
+      Found: {{ item.dhcp_ranges }}
+  loop: "{{ networks_to_validate }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Validate existing Kubelab DHCP hosts
+  ansible.builtin.assert:
+    that:
+      - item.dhcp_hosts | length == desired_dhcp_hosts | length
+      - item.dhcp_hosts | difference(desired_dhcp_hosts) | length == 0
+      - desired_dhcp_hosts | difference(item.dhcp_hosts) | length == 0
+    fail_msg: >-
+      Network '{{ item.name }}' has DHCP host configuration drift.
+      Expected: {{ desired_dhcp_hosts }}.
+      Found: {{ item.dhcp_hosts }}.
+  loop: "{{ networks_to_validate }}"
+  loop_control:
+    label: "{{ item.name }}"

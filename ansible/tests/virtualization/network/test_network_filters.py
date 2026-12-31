@@ -1672,5 +1672,28 @@ class TestFindDhcpHosts(unittest.TestCase):
                 result = find_dhcp_hosts(ip_definitions)
                 self.assertEqual(result, [case["expected"]])
 
+    def test_mac_address_normalization(self):
+        ip_definitions = [
+            {
+                "dhcp": {
+                    "host": {
+                        **self.host1,
+                        "@mac": "52:54:00:AB:CD:EF"
+                    }
+                }
+            }
+        ]
+
+        expected = [
+            {
+                **self.expected_host1,
+                "mac": "52:54:00:ab:cd:ef"
+            }
+        ]
+
+        result = find_dhcp_hosts(ip_definitions)
+
+        self.assertEqual(result, expected)
+
 if __name__ == "__main__":
     unittest.main()

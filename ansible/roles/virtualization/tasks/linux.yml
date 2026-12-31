@@ -74,8 +74,14 @@
         mode: '0600'
       become: false
 
-- name: Discover existing network infrastructure
-  ansible.builtin.include_tasks: network/discovery.yml
-
 - name: Prepare desired network configuration
   ansible.builtin.include_tasks: network/configuration_prepare.yml
+
+- name: Debug desired DHCP configuration
+  ansible.builtin.debug:
+    msg:
+      ranges: "{{ desired_dhcp_ranges }}"
+      hosts: "{{ desired_dhcp_hosts }}"
+
+- name: Discover existing network infrastructure
+  ansible.builtin.include_tasks: network/discovery.yml

@@ -236,8 +236,9 @@ def find_dhcp_hosts(ip_definitions):
     """Extract IPv4 DHCP host reservations from libvirt network IP definitions.
 
     Normalize single and multiple DHCP host definitions into a
-    consistent list for network configuration comparison. Ignore
-    non-IPv4 definitions while preserving order and duplicates.
+    consistent list for network configuration comparison. Normalize
+    MAC addresses to lowercase. Ignore non-IPv4 definitions while
+    preserving order and duplicates.
 
     Args:
         ip_definitions (list[dict]): Parsed libvirt network IP
@@ -261,9 +262,11 @@ def find_dhcp_hosts(ip_definitions):
         entries = dhcp.get('host', [])
 
         for entry in ([entries] if isinstance(entries, Mapping) else entries or []):
+            mac = entry.get("@mac")
+
             hosts.append({
                 "name": entry.get("@name"),
-                "mac": entry.get("@mac"),
+                "mac": mac.lower() if mac is not None else None,
                 "ip": entry.get("@ip")
             })
 

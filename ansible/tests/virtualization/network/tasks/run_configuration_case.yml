@@ -1,6 +1,18 @@
 ---
 - name: Prepare network configuration test
   ansible.builtin.set_fact:
+    desired_dhcp_ranges:
+      - start: "172.22.0.100"
+        end: "172.22.0.200"
+
+    desired_dhcp_hosts:
+      - name: control-plane-1
+        mac: "52:54:00:00:00:10"
+        ip: "172.22.0.10"
+      - name: worker-1
+        mac: "52:54:00:00:00:11"
+        ip: "172.22.0.11"
+
     kubelab:
       virtualization:
         network:
@@ -9,7 +21,9 @@
           bridge: virbr-kubelab
           gateway: "172.22.0.1"
           prefix: 24
+
     kubelab_subnet: "172.22.0.0/24"
+
     existing_kubelab_networks:
       - name: kubelab
         mode: nat
@@ -19,6 +33,17 @@
             "@prefix": "24"
         subnets:
           - "172.22.0.0/24"
+        dhcp_ranges:
+          - start: "172.22.0.100"
+            end: "172.22.0.200"
+        dhcp_hosts:
+          - name: control-plane-1
+            mac: "52:54:00:00:00:10"
+            ip: "172.22.0.10"
+          - name: worker-1
+            mac: "52:54:00:00:00:11"
+            ip: "172.22.0.11"
+
     validation_success: true
     validation_failed_task: ""
 
@@ -28,7 +53,8 @@
       ansible.builtin.include_tasks:
         file: "{{ playbook_dir }}/../../../roles/virtualization/tasks/network/validate/configuration.yml"
       vars:
-        networks_to_validate: "{{ [test_case.network] }}"
+        networks_to_validate: >-
+          {{ [valid_network | combine(test_case.overrides)] }}
 
   rescue:
     - name: Record configuration validation failure
