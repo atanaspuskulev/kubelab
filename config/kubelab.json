@@ -25,6 +25,15 @@
                 "end": "172.22.0.200"
             }
         },
+        "storage": {
+            "Linux": {
+                "pool": {
+                    "name": "kubelab",
+                    "type": "dir",
+                    "path": "/var/lib/libvirt/images/kubelab"
+                }
+            }
+        },
         "virtual_machines": [
             {
                 "name": "control-plane-1",
