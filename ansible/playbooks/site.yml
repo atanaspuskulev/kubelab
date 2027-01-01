@@ -44,6 +44,9 @@
     - name: Validate Host platform
       ansible.builtin.import_tasks: tasks/validate_platform.yml
 
+    - name: Validate storage configuration
+      ansible.builtin.import_tasks: tasks/validate_storage.yml
+
     - name: Validate KVM capabilities
       ansible.builtin.import_tasks: tasks/validate_virtualization.yml
     

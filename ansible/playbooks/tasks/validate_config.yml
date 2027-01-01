@@ -43,3 +43,13 @@
 
 - name: Validate network configuration
   ansible.builtin.include_tasks: validate_network.yml
+
+- name: Validate storage configuration
+  ansible.builtin.assert:
+    that:
+      - kubelab.virtualization.storage is defined
+      - kubelab.virtualization.storage is mapping
+      - kubelab.virtualization.storage | length > 0
+    fail_msg: >-
+      Virtualization storage configuration must 
+      be non-empty mapping.

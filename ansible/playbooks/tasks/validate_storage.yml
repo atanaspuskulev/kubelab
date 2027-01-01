@@ -1,0 +1,15 @@
+---
+- name: Validate target platform storage configuration
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system in kubelab.virtualization.storage
+      - kubelab.virtualization.storage[ansible_facts.system] is mapping
+      - kubelab.virtualization.storage[ansible_facts.system] | length > 0
+    fail_msg: >-
+      Storage configuration for {{ ansible_facts.system }} 
+      must be a non-empty mapping.
+
+- name: Validate platform-specific storage configuration
+  ansible.builtin.include_tasks: "storage/{{ ansible_facts.system | lower }}.yml"
+  vars:
+    kubelab_storage: "{{ kubelab.virtualization.storage[ansible_facts.system] }}"

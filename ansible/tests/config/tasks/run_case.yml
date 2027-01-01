@@ -10,6 +10,19 @@
       ansible.builtin.include_tasks: "{{ playbook_dir }}/../../playbooks/tasks/validate_config.yml"
       vars:
         kubelab: "{{ test_case.config }}"
+      when: >-
+        not (
+          test_mode | default('integration') == 'isolated'
+          and test_case.target_system is defined
+        )
+
+    - name: Run target platform storage validator
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../playbooks/tasks/validate_storage.yml"
+      vars:
+        kubelab: "{{ test_case.config }}"
+        ansible_facts:
+          system: "{{ test_case.target_system }}"
+      when: test_case.target_system is defined
 
   rescue:
     - name: Capture validation failure

@@ -1,0 +1,571 @@
+---
+storage_test_cases:
+  - name: Valid Linux storage configuration
+    target_system: Linux
+    expected_success: true
+    config: "{{ valid_config }}"
+
+  - name: Storage configuration for multiple platforms
+    target_system: Linux
+    expected_success: true
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Darwin': {
+                'path': '/some/storage/path'
+              }
+            }
+          }
+        }, recursive=true) 
+      }}
+
+  - name: Missing target platform storage configuration
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate target platform storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Darwin': {
+                  'path': '/some/storage/path'
+                }
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Linux storage configuration is a string
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate target platform storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': 'invalid'
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage configuration is empty
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate target platform storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {'Linux': {}}
+            })
+          )
+        })
+      }}
+
+  - name: Linux storage configuration is a list
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate target platform storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': ['invalid']
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Missing Linux storage pool configuration
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Linux': {'invalid': true}
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Linux storage pool configuration is a string
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {'pool': 'invalid'}
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool configuration is empty
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Linux': {'pool': {}}
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Linux storage pool configuration is a list
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {'pool': ['invalid']}
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Missing Linux storage pool name
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Linux': {
+                  'pool': {
+                    'type': 'dir',
+                    'path': '/var/lib/libvirt/images/kubelab'
+                  }
+                }
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Missing Linux storage pool type
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Linux': {
+                  'pool': {
+                    'name': 'kubelab',
+                    'path': '/var/lib/libvirt/images/kubelab'
+                  }
+                }
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Missing Linux storage pool path
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization | combine({
+              'storage': {
+                'Linux': {
+                  'pool': {
+                    'name': 'kubelab',
+                    'type': 'dir'
+                  }
+                }
+              }
+            })
+          )
+        })
+      }}
+
+  - name: Linux storage pool name is not a string
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': 123}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool type is not a string
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'type': true}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path is not a string
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool property types
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': ['/mnt/storage']}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool name with valid characters
+    target_system: Linux
+    expected_success: true
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': 'Kubelab_Storage-01'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty Linux storage pool name
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': ''}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool name contains whitespace
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': 'kubelab storage'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool name contains path separator
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': 'kubelab/storage'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool name contains non-ASCII characters
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': 'кубелаб'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool name contains trailing newline
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool name
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'name': "kubelab\n"}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Unsupported Linux storage pool type
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool type
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'type': 'logical'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty Linux storage pool type
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool type
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'type': ''}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool type is case sensitive
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool type
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'type': 'DIR'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains spaces
+    target_system: Linux
+    expected_success: true
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '/mnt/VM Storage/kubelab'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Empty Linux storage pool path
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': ''}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Relative Linux storage pool path
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': 'images/kubelab'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path is filesystem root
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '/'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains only separators
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '///'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains parent traversal
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '/mnt/storage/../kubelab'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains current directory component
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '/mnt/./kubelab'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains leading whitespace
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': ' /mnt/storage/kubelab'}
+              }
+            }
+          }
+        }, recursive=true)
+      }}
+
+  - name: Linux storage pool path contains trailing whitespace
+    target_system: Linux
+    expected_success: false
+    expected_failed_task: Validate Linux storage pool path
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': {
+              'Linux': {
+                'pool': {'path': '/mnt/storage/kubelab '}
+              }
+            }
+          }
+        }, recursive=true)
+      }}

@@ -1,0 +1,50 @@
+---
+- name: Validate Linux storage pool configuration
+  ansible.builtin.assert:
+    that:
+      - kubelab_storage.pool is defined
+      - kubelab_storage.pool is mapping
+      - kubelab_storage.pool | length > 0
+    fail_msg: >-
+      Linux storage pool configuration 
+      must be a non-empty mapping.
+
+- name: Validate Linux storage pool property types
+  ansible.builtin.assert:
+    that:
+      - kubelab_storage.pool.name is defined
+      - kubelab_storage.pool.name is string
+      - kubelab_storage.pool.type is defined
+      - kubelab_storage.pool.type is string
+      - kubelab_storage.pool.path is defined
+      - kubelab_storage.pool.path is string
+    fail_msg: >-
+      Linux storage pool name, type and path
+      must be defined as strings.
+
+- name: Validate Linux storage pool name
+  ansible.builtin.assert:
+    that:
+      - kubelab_storage.pool.name is match('^[a-zA-Z0-9_-]+\Z')
+    fail_msg: >-
+      Storage pool name must contain only ASCII letters,
+      digits, underscores and hyphens.
+
+- name: Validate Linux storage pool type
+  ansible.builtin.assert:
+    that: kubelab_storage.pool.type == 'dir'
+    fail_msg: >-
+      Unsupported Linux storage pool type;
+      currently only 'dir' is supported.
+
+- name: Validate Linux storage pool path
+  ansible.builtin.assert:
+    that:
+      - kubelab_storage.pool.path.startswith('/')
+      - kubelab_storage.pool.path | trim == kubelab_storage.pool.path
+      - kubelab_storage.pool.path.split('/') | reject('equalto', '') | list | length > 0
+      - "'.' not in kubelab_storage.pool.path.split('/')"
+      - "'..' not in kubelab_storage.pool.path.split('/')"
+    fail_msg: >-
+      Storage pool path must be an absolute non-root path
+      without relative path components or surrounding whitespace.

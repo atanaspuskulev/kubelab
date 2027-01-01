@@ -15,6 +15,12 @@ valid_config:
       dhcp:
         start: "172.22.0.100"
         end: "172.22.0.200"
+    storage:
+      Linux:
+        pool:
+          name: kubelab
+          type: dir
+          path: /var/lib/libvirt/images/kubelab
     virtual_machines:
       - {
           name: "control-plane-1", 
@@ -111,4 +117,43 @@ config_test_cases:
           }
         }, recursive=true)
       }}
+  
+  - name: Missing storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization
+            | dict2items
+            | rejectattr('key', 'equalto', 'storage')
+            | items2dict
+          )
+        })
+      }}
+    expected_success: false
+    expected_failed_task: Validate storage configuration
 
+  - name: Storage configuration is a string
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': {
+            'storage': 'invalid'
+          }
+        }, recursive=true)
+      }}
+    expected_success: false
+    expected_failed_task: Validate storage configuration
+
+  - name: Empty storage configuration
+    config: >-
+      {{
+        valid_config | combine({
+          'virtualization': (
+            valid_config.virtualization
+            | combine({'storage': {}})
+          )
+        })
+      }}
+    expected_success: false
+    expected_failed_task: Validate storage configuration
