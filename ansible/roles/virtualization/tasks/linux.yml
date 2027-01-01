@@ -1,8 +1,14 @@
 ---
+# Since we're using Linux here, we're dynamically 
+# include if exists, a distribution specific file.
+# If you want to extend current implementation for another distribution
+# refer to Ubuntu.yml file for how to define the variables.
 - name: Load distribution-specific virtualization variables
   ansible.builtin.include_vars:
     file: "{{ ansible_facts['distribution'] }}.yml"
 
+# Verify that the required libvirt/qemu packages
+# are available for the current distribution architecture.
 - name: Validate QEMU package discovery
   ansible.builtin.assert:
     that:
@@ -11,16 +17,19 @@
       No QEMU package defined for this architecture ({{ ansible_facts['architecture'] }}) 
       on {{ ansible_facts['distribution'] }}.
 
+# Auto-discover necessary facts
 - name: Gather package installation facts
   ansible.builtin.package_facts:
     manager: auto
 
+# Collect package differences for further processing
 - name: Identify missing virtualization packages
   ansible.builtin.import_tasks: compare_packages.yml
   vars:
     packages_source: "{{ virtualization_packages }}"
     packages_excluded: "{{ ansible_facts['packages'].keys() | list }}"
 
+# Store the discovered packages for further processing
 - name: Record missing virtualization packages
   ansible.builtin.set_fact:
     missing_virtualization_packages: "{{ package_difference }}"
@@ -29,6 +38,13 @@
   ansible.builtin.set_fact:
     installed_packages_before: "{{ ansible_facts['packages'].keys() | list }}"
 
+# Try to install all the necessary packages to operate on our Kubelab
+# distribution. This task performs multiple checks and refresh on install
+# to ensure every needed package is installed. Further, on success
+# we are writing the state of installed packages to our state file
+# for single source of truth that we can compare to and detects any drifts.
+# This way we ensure that we DO NOT TOUCH any packages previously installed/modified
+# on the system outside our Ansible run.
 - name: Provision virtualization packages
   when: missing_virtualization_packages | length > 0
   block:
@@ -66,7 +82,7 @@
               }
             }, recursive=true)
           }}
-
+    # Make sure that we actually persist our installation
     - name: Persist Kubelab state
       ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/persist_state.yml"
 
@@ -84,3 +100,9 @@
 
 - name: Provision Kubelab network
   ansible.builtin.include_tasks: network/provision.yml
+
+# Discover existing storage pools and their lifecycle states before
+# attempting storage provisioning. This discovery is read-only and
+# includes resources not managed by Kubelab.
+- name: Discover libvirt storage infrastructure
+  ansible.builtin.include_tasks: storage/discovery.yml

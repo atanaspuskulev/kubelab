@@ -1,4 +1,7 @@
 ---
+# This task calculate the differences (discover missing packages)
+# between the requested by the distribution file and currently
+# installed on the system.
 - name: Calculate package difference
   ansible.builtin.set_fact:
     package_difference: >-

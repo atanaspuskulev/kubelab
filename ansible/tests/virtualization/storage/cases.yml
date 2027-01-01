@@ -1,0 +1,143 @@
+---
+valid_storage_pool:
+  pool:
+    "@type": dir
+    name: images
+    uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+    target:
+      path: /var/lib/libvirt/images
+
+normalized_storage_pool:
+  name: images
+  uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+  type: dir
+  path: /var/lib/libvirt/images
+
+storage_pool_test_cases:
+  - name: Empty storage pool list
+    pools: []
+    expected: []
+    expected_success: true
+
+  - name: Valid directory storage pool
+    pools:
+      - "{{ valid_storage_pool }}"
+    expected:
+      - "{{ normalized_storage_pool }}"
+    expected_success: true
+
+  - name: Multiple storage pools
+    pools:
+      - "{{ valid_storage_pool }}"
+      - pool:
+          "@type": dir
+          name: backup
+          uuid: 74bdb5f8-85ac-4cb7-b7cb-3f653ef44f10
+          target:
+            path: /mnt/backup
+    expected:
+      - "{{ normalized_storage_pool }}"
+      - name: backup
+        uuid: 74bdb5f8-85ac-4cb7-b7cb-3f653ef44f10
+        type: dir
+        path: /mnt/backup
+    expected_success: true
+
+  - name: Storage pool without target element
+    pools:
+      - pool:
+          "@type": rbd
+          name: remote-storage
+          uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+    expected:
+      - name: remote-storage
+        uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+        type: rbd
+        path: null
+    expected_success: true
+
+  - name: Storage pool with null target
+    pools:
+      - "{{ valid_storage_pool | combine({'pool': {'target': none}}, recursive=true) }}"
+    expected:
+      - "{{ normalized_storage_pool | combine({'path': none}) }}"
+    expected_success: true
+
+  - name: Storage pool with empty target mapping
+    pools:
+      - pool: "{{ valid_storage_pool.pool | combine({'target': {}}) }}"
+    expected:
+      - "{{ normalized_storage_pool | combine({'path': none}) }}"
+    expected_success: true
+
+  - name: Storage pool with target but no path
+    pools:
+      - pool: "{{ valid_storage_pool.pool | combine({'target': {'permissions': {'mode': '0755'}}}) }}"
+    expected:
+      - "{{ normalized_storage_pool | combine({'path': none}) }}"
+    expected_success: true
+
+  - name: Storage pool with additional XML properties
+    pools:
+      - pool:
+          "@type": dir
+          name: images
+          uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+          capacity:
+            "@unit": bytes
+            "#text": "315926315008"
+          allocation:
+            "@unit": bytes
+            "#text": "31827333120"
+          available:
+            "@unit": bytes
+            "#text": "284098981888"
+          source: null
+          target:
+            path: /var/lib/libvirt/images
+            permissions:
+              mode: "0755"
+              owner: "0"
+              group: "0"
+    expected:
+      - "{{ normalized_storage_pool }}"
+    expected_success: true
+
+  - name: Storage pool with spaces in target path
+    pools:
+      - "{{ valid_storage_pool | combine({'pool': {'target': {'path': '/mnt/virtual machines'}}}, recursive=true) }}"
+    expected:
+      - "{{ normalized_storage_pool | combine({'path': '/mnt/virtual machines'}) }}"
+    expected_success: true
+
+  - name: Storage pool without name
+    pools:
+      - pool:
+          "@type": dir
+          uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+          target:
+            path: /var/lib/libvirt/images
+    expected_success: false
+
+  - name: Storage pool without UUID
+    pools:
+      - pool:
+          "@type": dir
+          name: images
+          target:
+            path: /var/lib/libvirt/images
+    expected_success: false
+
+  - name: Storage pool without type
+    pools:
+      - pool:
+          name: images
+          uuid: 182555d9-3c53-43e1-b73e-e071acf8d171
+          target:
+            path: /var/lib/libvirt/images
+    expected_success: false
+
+  - name: Storage pool without root element
+    pools:
+      - {}
+    expected_success: false

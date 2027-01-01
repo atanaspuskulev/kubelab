@@ -1,0 +1,139 @@
+---
+# We need to discover all storage pools, regardless of their type or lifecycle state.
+# Even though Kubelab currently supports only directory-based pools (dir),
+# we must not ignore other pool types. They may occupy the same storage
+# resources or have conflicting names.
+- name: Discover existing libvirt storage pools
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - pool-list
+      - --all
+      - --name
+  register: libvirt_storage_pool_names
+  become: true
+  changed_when: false
+
+# Discovering pool names tells us which resources exist, but not their operational state.
+# We need to distinguish three independent properties:
+#   Property	  Meaning
+#   Active	    The storage pool is currently running.
+#   Persistent	Its definition survives libvirt or host restarts.
+#   Autostart	  Libvirt is configured to start the pool automatically.
+- name: Discover libvirt storage pools lifecycle state
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['virsh', '-c', 'qemu:///system', 'pool-list']
+        + item.options
+        + ['--name'] 
+      }}
+  register: libvirt_storage_pool_lifecycle
+  changed_when: false
+  become: true
+  loop:
+    - { "state": "active", "options": [] }
+    - { "state": "persistent", "options": ["--all", "--persistent"] }
+    - { "state": "autostart", "options": ["--all", "--autostart"] }
+  loop_control:
+    label: "{{ item.state }}"
+
+# Convert raw lifecycle command results into a mapping of
+# lifecycle states to storage pool names.
+# This allows subsequent tasks to check pool lifecycle
+# properties without processing the original command results.
+- name: Normalize libvirt storage pool lifecycle states
+  ansible.builtin.set_fact:
+    libvirt_storage_pool_states: >-
+      {{
+        dict(
+          (libvirt_storage_pool_lifecycle.results | map(attribute='item.state'))
+          | zip(libvirt_storage_pool_lifecycle.results | map(attribute='stdout_lines'))
+        )
+      }}
+
+# Retrieve the current XML definition of every discovered storage pool.
+# Include all pool types and lifecycle states so that existing resources
+# are considered during ownership and storage conflict validation.
+- name: Discover current libvirt storage pool definition
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - pool-dumpxml
+      - --pool
+      - "{{ item }}"
+  register: libvirt_storage_pool_xml
+  become: true
+  changed_when: false
+  loop: "{{ libvirt_storage_pool_names.stdout_lines }}"
+  loop_control:
+    label: "{{ item }}"
+
+# Retrieve persistent XML definitions separately from current definitions.
+# Persistent configuration may differ from the running configuration.
+# Transient pools are excluded because they have no persistent definition.
+- name: Discover persistent libvirt storage pool definition
+  ansible.builtin.command:
+    argv:
+      - virsh
+      - -c
+      - qemu:///system
+      - pool-dumpxml
+      - --pool
+      - "{{ item }}"
+      - --inactive
+  register: libvirt_persistent_storage_pool_xml
+  become: true
+  changed_when: false
+  loop: "{{ libvirt_storage_pool_states.persistent }}"
+  loop_control:
+    label: "{{ item }}"
+
+# Convert current and persistent storage pool XML definitions into
+# structured dictionaries for subsequent normalization and validation.
+# Keep both definitions separate to preserve configuration differences.
+- name: Parse libvirt storage pool definitions
+  ansible.builtin.set_fact:
+    parsed_libvirt_storage_pools: >-
+      {{
+        libvirt_storage_pool_xml.results
+        | map(attribute='stdout')
+        | map('ansible.utils.from_xml')
+        | list 
+      }}
+    parsed_libvirt_persistent_storage_pools: >-
+      {{
+        libvirt_persistent_storage_pool_xml.results
+        | map(attribute='stdout')
+        | map('ansible.utils.from_xml')
+        | list
+      }}
+
+# Normalize persistent storage pool definitions first.
+# These represent the saved configuration independently
+# of the current operational state.
+- name: Normalize persistent libvirt storage pools
+  ansible.builtin.import_tasks: normalize.yml
+  vars:
+    storage_pools_to_normalize: >-
+      {{ parsed_libvirt_persistent_storage_pools }}
+
+# Preserve normalized persistent definitions before the
+# normalization task resets its output for the next invocation.
+- name: Preserve persistent libvirt storage pools
+  ansible.builtin.set_fact:
+    discovered_libvirt_persistent_storage_pools: >-
+      {{ discovered_libvirt_storage_pools }}
+
+# Normalize current storage pool definitions, including transient pools.
+# Keep these separate from persistent definitions for drift detection
+# and comprehensive storage conflict validation.
+- name: Normalize current libvirt storage pools
+  ansible.builtin.import_tasks: normalize.yml
+  vars:
+    storage_pools_to_normalize: >-
+      {{ parsed_libvirt_storage_pools }}

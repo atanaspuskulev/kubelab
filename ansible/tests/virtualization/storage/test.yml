@@ -1,0 +1,40 @@
+---
+- name: Test libvirt storage pool normalization
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - cases.yml
+
+  tasks:
+    - name: Execute storage normalization test cases
+      ansible.builtin.include_tasks: tasks/run_case.yml
+      loop: "{{ storage_pool_test_cases }}"
+      loop_control:
+        loop_var: test_case
+        label: "{{ test_case.name }}"
+
+    - name: Normalize initial storage pool definitions
+      ansible.builtin.include_tasks:
+        file: ../../../roles/virtualization/tasks/storage/normalize.yml
+      vars:
+        storage_pools_to_normalize:
+          - "{{ valid_storage_pool }}"
+
+    - name: Assert initial normalized storage pool definitions
+      ansible.builtin.assert:
+        that:
+          - discovered_libvirt_storage_pools == [normalized_storage_pool]
+
+    - name: Normalize empty storage pool definitions
+      ansible.builtin.include_tasks:
+        file: ../../../roles/virtualization/tasks/storage/normalize.yml
+      vars:
+        storage_pools_to_normalize: []
+
+    - name: Assert storage normalization result isolation
+      ansible.builtin.assert:
+        that:
+          - discovered_libvirt_storage_pools == []
+        fail_msg: Storage normalization retained results from a previous execution.

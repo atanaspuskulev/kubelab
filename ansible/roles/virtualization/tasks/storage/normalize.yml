@@ -1,0 +1,25 @@
+---
+# Initialize the normalized storage pool list.
+# Reset the list on every invocation to prevent mixing current
+# and persistent storage pool definitions.
+- name: Initialize normalized storage pools
+  ansible.builtin.set_fact:
+    discovered_libvirt_storage_pools: []
+
+# Extract storage pool identity, backend type and configured target path.
+# Preserve pools without a target path because not all storage backends
+# expose a local filesystem directory.
+- name: Normalize libvirt storage pool definitions
+  ansible.builtin.set_fact:
+    discovered_libvirt_storage_pools: >-
+      {{
+        discovered_libvirt_storage_pools + [{
+          'name': item.pool.name,
+          'uuid': item.pool.uuid,
+          'type': item.pool['@type'],
+          'path': (item.pool.target | default({}, true)).get('path', none)
+        }] 
+      }}
+  loop: "{{ storage_pools_to_normalize }}"
+  loop_control:
+    label: "{{ item.pool.name }}"

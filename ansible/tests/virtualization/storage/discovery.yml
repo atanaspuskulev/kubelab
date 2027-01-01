@@ -1,0 +1,10 @@
+---
+- name: Test libvirt storage discovery
+  hosts: "{{ target_host }}"
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Execute storage discovery
+      ansible.builtin.include_tasks:
+        file: ../../../roles/virtualization/tasks/storage/discovery.yml

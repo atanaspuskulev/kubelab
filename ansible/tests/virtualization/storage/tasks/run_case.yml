@@ -1,0 +1,49 @@
+---
+- name: Initialize storage normalization test result
+  ansible.builtin.set_fact:
+    normalization_success: true
+    normalization_failed_task: ""
+
+- name: Execute storage normalization test case
+  block:
+    - name: Execute storage pool normalization
+      ansible.builtin.include_tasks:
+        file: ../../../../roles/virtualization/tasks/storage/normalize.yml
+      vars:
+        storage_pools_to_normalize: "{{ test_case.pools }}"
+
+  rescue:
+    - name: Capture storage normalization failure
+      ansible.builtin.set_fact:
+        normalization_success: false
+        normalization_failed_task: "{{ ansible_failed_task.name }}"
+
+- name: Assert storage normalization outcome
+  ansible.builtin.assert:
+    that:
+      - normalization_success == test_case.expected_success
+    fail_msg: >-
+      Unexpected normalization outcome for '{{ test_case.name }}'.
+      Expected success: {{ test_case.expected_success }}.
+      Actual success: {{ normalization_success }}.
+      Failed task: {{ normalization_failed_task }}.
+    success_msg: "{{ test_case.name }}"
+
+- name: Assert normalized storage pool definitions
+  ansible.builtin.assert:
+    that:
+      - discovered_libvirt_storage_pools == test_case.expected
+    fail_msg: >-
+      Unexpected normalized storage pools for '{{ test_case.name }}'.
+      Expected: {{ test_case.expected }}.
+      Actual: {{ discovered_libvirt_storage_pools }}.
+  when: test_case.expected_success
+
+- name: Assert expected storage normalization failure
+  ansible.builtin.assert:
+    that:
+      - normalization_failed_task == 'Normalize libvirt storage pool definitions'
+    fail_msg: >-
+      Test '{{ test_case.name }}' failed at an unexpected task:
+      {{ normalization_failed_task }}.
+  when: not test_case.expected_success
